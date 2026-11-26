@@ -1,0 +1,9 @@
+# Bot ishlashi uchun
+python-telegram-bot==22.8
+aiosqlite==0.21.0
+python-dotenv==1.1.1
+
+# Dasturlash vaqtida: testlar va kod tekshiruvi
+pytest==8.4.2
+pytest-asyncio==1.2.0
+ruff==0.14.0
