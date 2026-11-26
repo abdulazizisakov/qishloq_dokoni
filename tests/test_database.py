@@ -50,3 +50,18 @@ async def test_count_users_empty(db):
 async def test_wrong_role_rejected(db):
     with pytest.raises(Exception):  # noqa: B017 - CHECK cheklovi ishlashini tekshiramiz
         await db.add_user(3, "C", "3", "hacker")
+
+
+@pytest.mark.asyncio
+async def test_set_shop_status_only_once(db):
+    await db.add_user(5, "D", "5", "shop_owner", shop_name="Do'kon")
+    assert await db.set_shop_status(5, "approved") is True
+    # ikkinchi qaror yozilmaydi: so'rov allaqachon ko'rib chiqilgan
+    assert await db.set_shop_status(5, "rejected") is False
+    assert (await db.get_user(5))["shop_status"] == "approved"
+
+
+@pytest.mark.asyncio
+async def test_set_shop_status_ignores_customer(db):
+    await db.add_user(6, "E", "6", "customer")
+    assert await db.set_shop_status(6, "approved") is False

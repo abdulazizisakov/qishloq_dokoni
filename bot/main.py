@@ -6,6 +6,7 @@ from telegram import BotCommand, Update
 from telegram.constants import ParseMode
 from telegram.ext import (
     Application,
+    CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
     Defaults,
@@ -13,14 +14,34 @@ from telegram.ext import (
     filters,
 )
 
-from bot.callbacks.admin import stats
+from bot.callbacks.admin import shop_decision, stats
 from bot.callbacks.common import coming_soon, help_command, start, unknown_message
+from bot.callbacks.registration import build_registration_handler
 from bot.database.db import Database
-from bot.keyboards import BTN_HELP, BTN_REGISTER
+from bot.keyboards import (
+    BTN_GOING_TO_MARKET,
+    BTN_HELP,
+    BTN_INCOMING_ORDERS,
+    BTN_MY_ORDERS,
+    BTN_NEW_ORDER,
+    BTN_SHOPPING_LIST,
+    BTN_UPDATE_LOCATION,
+    CB_SHOP_DECISION,
+)
 from bot.settings import settings
 from bot.utils.logger import setup_logging
 
 logger = logging.getLogger(__name__)
+
+# keyingi qadamlarda yoziladigan bo'limlar
+COMING_SOON_BUTTONS = [
+    BTN_NEW_ORDER,
+    BTN_MY_ORDERS,
+    BTN_INCOMING_ORDERS,
+    BTN_SHOPPING_LIST,
+    BTN_GOING_TO_MARKET,
+    BTN_UPDATE_LOCATION,
+]
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -37,6 +58,7 @@ async def post_init(application: Application) -> None:
     await application.bot.set_my_commands(
         [
             BotCommand(command="start", description="Botni boshlash"),
+            BotCommand(command="cancel", description="Amalni bekor qilish"),
             BotCommand(command="help", description="Yordam"),
         ]
     )
@@ -61,15 +83,23 @@ def main() -> None:
         .build()
     )
 
+    # ro'yxatdan o'tish suhbati (boshqa handlerlardan oldin turishi shart)
+    application.add_handler(build_registration_handler())
+
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
     application.add_handler(CommandHandler(command="help", callback=help_command))
     application.add_handler(CommandHandler(command="stats", callback=stats))
 
+    # callback query handlers (inline tugmalar)
+    application.add_handler(
+        CallbackQueryHandler(callback=shop_decision, pattern=rf"^{CB_SHOP_DECISION}:")
+    )
+
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
     application.add_handler(
-        MessageHandler(filters=filters.Text([BTN_REGISTER]), callback=coming_soon)
+        MessageHandler(filters=filters.Text(COMING_SOON_BUTTONS), callback=coming_soon)
     )
 
     # boshqa har qanday xabar (oxirida turishi shart)

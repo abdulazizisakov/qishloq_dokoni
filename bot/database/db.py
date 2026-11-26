@@ -77,6 +77,22 @@ class Database:
         )
         await self.conn.commit()
 
+    async def set_shop_status(self, user_id: int, status: str) -> bool:
+        """Kutilayotgan do'kon so'roviga qaror yozadi.
+
+        Faqat holati hali 'pending' bo'lsa o'zgartiradi. Ikki admin bir vaqtda
+        bossa ham, qaror bir marta yoziladi. Qaror yozilgan bo'lsa True qaytaradi.
+        """
+        cur = await self.conn.execute(
+            """
+            UPDATE users SET shop_status = ?
+            WHERE user_id = ? AND role = 'shop_owner' AND shop_status = 'pending'
+            """,
+            (status, user_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
     async def count_users(self) -> dict[str, int]:
         """Statistika: rollar bo'yicha foydalanuvchilar soni."""
         query = """
