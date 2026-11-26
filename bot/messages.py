@@ -20,3 +20,13 @@ HELP = (
 COMING_SOON = "⏳ Bu bo'lim tez orada ishga tushadi."
 
 UNKNOWN = "Tushunmadim 🤔 Quyidagi tugmalardan foydalaning yoki /help ni bosing."
+
+
+
+STATS = (
+    "📊 <b>Statistika</b>\n\n"
+    "👥 Jami foydalanuvchilar: <b>{total}</b>\n"
+    "🏠 Aholi: <b>{customers}</b>\n"
+    "🏪 Faol do'konlar: <b>{shops}</b>\n"
+    "⏳ Tasdiq kutayotgan do'konlar: <b>{pending}</b>"
+)

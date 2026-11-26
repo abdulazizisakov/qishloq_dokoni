@@ -13,7 +13,9 @@ from telegram.ext import (
     filters,
 )
 
+from bot.callbacks.admin import stats
 from bot.callbacks.common import coming_soon, help_command, start, unknown_message
+from bot.database.db import Database
 from bot.keyboards import BTN_HELP, BTN_REGISTER
 from bot.settings import settings
 from bot.utils.logger import setup_logging
@@ -27,13 +29,24 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
 
 
 async def post_init(application: Application) -> None:
-    """Bot ishga tushganda Telegram menyusidagi buyruqlar ro'yxatini o'rnatadi."""
+    """Bot ishga tushganda: bazaga ulanadi va Telegram menyusiga buyruqlarni qo'yadi."""
+    db = Database(settings.db_path)
+    await db.connect()
+    application.bot_data["db"] = db
+
     await application.bot.set_my_commands(
         [
             BotCommand(command="start", description="Botni boshlash"),
             BotCommand(command="help", description="Yordam"),
         ]
     )
+
+
+async def post_shutdown(application: Application) -> None:
+    """Bot to'xtaganda bazani to'g'ri yopadi."""
+    db: Database | None = application.bot_data.get("db")
+    if db is not None:
+        await db.close()
 
 
 def main() -> None:
@@ -44,12 +57,14 @@ def main() -> None:
         .token(settings.bot_token)
         .defaults(Defaults(parse_mode=ParseMode.HTML))
         .post_init(post_init)
+        .post_shutdown(post_shutdown)
         .build()
     )
 
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
     application.add_handler(CommandHandler(command="help", callback=help_command))
+    application.add_handler(CommandHandler(command="stats", callback=stats))
 
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
