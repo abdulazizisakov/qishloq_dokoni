@@ -106,3 +106,84 @@ class Database:
         async with self.conn.execute(query) as cur:
             row = await cur.fetchone()
         return dict(row)
+
+    # ---------- buyurtmalar ----------
+
+    async def create_order(
+        self, customer_id: int, latitude: float, longitude: float, items: list[dict]
+    ) -> int:
+        """Buyurtma va uning mahsulotlarini bitta tranzaksiyada saqlaydi. ID qaytaradi.
+
+        items: [{"product", "product_norm", "quantity", "unit", "price"}, ...]
+        Biror qadamda xato bo'lsa, hech narsa saqlanmaydi (yarim buyurtma qolmaydi).
+        """
+        total = sum(round(item["quantity"] * item["price"]) for item in items)
+        try:
+            cur = await self.conn.execute(
+                """
+                INSERT INTO orders (customer_id, latitude, longitude, total_estimate)
+                VALUES (?, ?, ?, ?)
+                """,
+                (customer_id, latitude, longitude, total),
+            )
+            order_id = cur.lastrowid
+            await self.conn.executemany(
+                """
+                INSERT INTO order_items
+                    (order_id, product, product_norm, quantity, unit, price_estimate)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        order_id,
+                        item["product"],
+                        item["product_norm"],
+                        item["quantity"],
+                        item["unit"],
+                        item["price"],
+                    )
+                    for item in items
+                ],
+            )
+            await self.conn.commit()
+        except Exception:
+            await self.conn.rollback()
+            raise
+        return order_id
+
+    async def count_active_orders(self, customer_id: int) -> int:
+        """Xaridorning hali yakunlanmagan buyurtmalari soni."""
+        query = """
+            SELECT COUNT(*) FROM orders
+            WHERE customer_id = ? AND status IN ('pending', 'accepted', 'ready')
+        """
+        async with self.conn.execute(query, (customer_id,)) as cur:
+            row = await cur.fetchone()
+        return row[0]
+
+    async def get_customer_orders(self, customer_id: int, limit: int = 10) -> list[aiosqlite.Row]:
+        """Xaridorning oxirgi buyurtmalari, eng yangisi birinchi."""
+        query = """
+            SELECT * FROM orders WHERE customer_id = ?
+            ORDER BY id DESC LIMIT ?
+        """
+        async with self.conn.execute(query, (customer_id, limit)) as cur:
+            return list(await cur.fetchall())
+
+    async def get_order_items(self, order_id: int) -> list[aiosqlite.Row]:
+        async with self.conn.execute(
+            "SELECT * FROM order_items WHERE order_id = ? ORDER BY id", (order_id,)
+        ) as cur:
+            return list(await cur.fetchall())
+
+    async def cancel_order(self, order_id: int, customer_id: int) -> bool:
+        """Xaridor o'z buyurtmasini bekor qiladi — faqat hali hech kim qabul qilmagan bo'lsa."""
+        cur = await self.conn.execute(
+            """
+            UPDATE orders SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND customer_id = ? AND status = 'pending'
+            """,
+            (order_id, customer_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1

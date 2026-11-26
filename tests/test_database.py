@@ -65,3 +65,56 @@ async def test_set_shop_status_only_once(db):
 async def test_set_shop_status_ignores_customer(db):
     await db.add_user(6, "E", "6", "customer")
     assert await db.set_shop_status(6, "approved") is False
+
+
+# ---------- buyurtmalar ----------
+
+ITEMS = [
+    {"product": "Shakar", "product_norm": "shakar", "quantity": 5, "unit": "kg", "price": 14000},
+    {"product": "Un", "product_norm": "un", "quantity": 1, "unit": "qop", "price": 320000},
+]
+
+
+@pytest.mark.asyncio
+async def test_create_order_with_items(db):
+    await db.add_user(1, "A", "1", "customer", 40.1, 65.3)
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+
+    orders = await db.get_customer_orders(1)
+    assert len(orders) == 1
+    assert orders[0]["id"] == order_id
+    assert orders[0]["status"] == "pending"
+    assert orders[0]["total_estimate"] == 5 * 14000 + 320000
+
+    items = await db.get_order_items(order_id)
+    assert [i["product"] for i in items] == ["Shakar", "Un"]
+
+
+@pytest.mark.asyncio
+async def test_create_order_is_all_or_nothing(db):
+    await db.add_user(1, "A", "1", "customer")
+    bad_items = [*ITEMS, {**ITEMS[0], "unit": "tonna"}]  # 'tonna' CHECK cheklovidan o'tmaydi
+    with pytest.raises(Exception):  # noqa: B017
+        await db.create_order(1, 40.1, 65.3, bad_items)
+    # yarim buyurtma saqlanib qolmagan
+    assert await db.get_customer_orders(1) == []
+
+
+@pytest.mark.asyncio
+async def test_count_active_orders(db):
+    await db.add_user(1, "A", "1", "customer")
+    await db.create_order(1, 40.1, 65.3, ITEMS)
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.cancel_order(order_id, 1)
+    assert await db.count_active_orders(1) == 1
+
+
+@pytest.mark.asyncio
+async def test_cancel_only_own_pending_order(db):
+    await db.add_user(1, "A", "1", "customer")
+    await db.add_user(2, "B", "2", "customer")
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+
+    assert await db.cancel_order(order_id, 2) is False  # birovning buyurtmasi
+    assert await db.cancel_order(order_id, 1) is True
+    assert await db.cancel_order(order_id, 1) is False  # allaqachon bekor qilingan

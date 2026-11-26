@@ -83,6 +83,71 @@ SHOP_APPROVED_NOTICE = (
     "✅ Do'koningiz tasdiqlandi!\n\nEndi yaqin atrofdagi buyurtmalarni ko'rib, qabul qila olasiz."
 )
 
+# ---------- buyurtma berish ----------
+
+NOT_REGISTERED = "Avval ro'yxatdan o'ting: /start"
+TOO_MANY_ACTIVE_ORDERS = (
+    "Sizda {count} ta yakunlanmagan buyurtma bor. Yangisini berishdan oldin "
+    "ulardan biri yakunlanishini kuting yoki «📦 Mening buyurtmalarim» bo'limida bekor qiling."
+)
+
+ASK_PRODUCT = (
+    "🛒 <b>Mahsulot nomini yozing</b> yoki pastdagi tugmalardan tanlang 👇\n"
+    "<i>Masalan: Shakar, Un, Kir sovun</i>"
+)
+PRODUCT_NAME_INVALID = "Mahsulot nomi {min} tadan {max} tagacha belgidan iborat bo'lsin:"
+TEXT_ONLY = "Iltimos, matn bilan yozing ✍️"
+
+ASK_QUANTITY = "🔢 <b>{product}</b> qancha kerak? Faqat sonini yozing (masalan: 5 yoki 2,5):"
+QUANTITY_INVALID = "Miqdorni son bilan yozing, masalan: 5 yoki 2,5"
+
+ASK_UNIT = "📏 O'lchov birligini tanlang:"
+UNIT_USE_BUTTON = "Iltimos, o'lchov birligini pastdagi tugmalardan tanlang 👇"
+
+ASK_PRICE = (
+    "💰 1 {unit} <b>{product}</b>ning taxminiy narxini yozing.\n"
+    "<i>Masalan: 14000, 14.000 yoki 14 ming</i>"
+)
+PRICE_INVALID = "Narxni tushunmadim. Raqam bilan yozing, masalan: 14000 yoki 14 ming"
+
+CART_TITLE = "🧺 <b>Savatingiz:</b>\n\n"
+CART_LINE = "{n}. {product} — {qty} {unit} × {price} = <b>{total}</b>\n"
+CART_TOTAL = "\n💰 Taxminiy jami: <b>{total}</b>"
+CART_NEXT = "\n\nYana mahsulot qo'shasizmi yoki buyurtmani yakunlaysizmi?"
+CART_FULL = "Bitta buyurtmada ko'pi bilan {max} ta mahsulot bo'lishi mumkin. Buyurtmani yakunlang."
+CART_USE_BUTTON = "Iltimos, pastdagi tugmalardan birini tanlang 👇"
+
+ASK_ADDRESS = (
+    "📍 Buyurtma qayerga bog'lansin?\n\n"
+    "Odatda <b>uy manzilingiz</b> tanlanadi. Hozir boshqa joyda bo'lsangiz, "
+    "<b>hozirgi joylashuvingizni</b> yuboring."
+)
+ADDRESS_USE_BUTTON = "Iltimos, pastdagi tugmalardan birini tanlang 👇"
+
+CONFIRM_ORDER = "Buyurtmani tasdiqlaysizmi?"
+CONFIRM_USE_BUTTON = "Buyurtmani tasdiqlash uchun «✅ Tasdiqlash» tugmasini bosing 👇"
+
+ORDER_CREATED = (
+    "🎉 Buyurtmangiz qabul qilindi!\n\n"
+    "🆔 Buyurtma raqami: <b>#{order_id}</b>\n"
+    "📊 Holati: ⏳ Kutilmoqda\n\n"
+    "Yaqin atrofdagi do'konchi buyurtmani qabul qilganda sizga xabar keladi."
+)
+ORDER_CANCELLED_DRAFT = "❌ Buyurtma bekor qilindi. Savat tozalandi."
+
+# ---------- mening buyurtmalarim ----------
+
+NO_ORDERS = "Sizda hali buyurtmalar yo'q. «🛒 Buyurtma berish» tugmasini bosing."
+MY_ORDERS_TITLE = "📦 <b>Oxirgi buyurtmalaringiz:</b>"
+ORDER_CARD = (
+    "🆔 <b>#{order_id}</b> · {date}\n📊 {status}\n\n{items}\n💰 Taxminiy jami: <b>{total}</b>"
+)
+ORDER_ITEM_LINE = "• {product} — {qty} {unit}"
+ORDER_CANCEL_DONE = "\n\n❌ <b>Bekor qilindi</b>"
+ORDER_CANCEL_TOO_LATE = (
+    "Bu buyurtmani endi bekor qilib bo'lmaydi: u allaqachon qabul qilingan yoki bekor qilingan."
+)
+
 # ---------- admin ----------
 
 ADMIN_NEW_SHOP = (

@@ -16,6 +16,8 @@ from telegram.ext import (
 
 from bot.callbacks.admin import shop_decision, stats
 from bot.callbacks.common import coming_soon, help_command, start, unknown_message
+from bot.callbacks.my_orders import cancel_order, show_my_orders
+from bot.callbacks.ordering import build_ordering_handler
 from bot.callbacks.registration import build_registration_handler
 from bot.database.db import Database
 from bot.keyboards import (
@@ -23,9 +25,9 @@ from bot.keyboards import (
     BTN_HELP,
     BTN_INCOMING_ORDERS,
     BTN_MY_ORDERS,
-    BTN_NEW_ORDER,
     BTN_SHOPPING_LIST,
     BTN_UPDATE_LOCATION,
+    CB_ORDER_CANCEL,
     CB_SHOP_DECISION,
 )
 from bot.settings import settings
@@ -35,8 +37,6 @@ logger = logging.getLogger(__name__)
 
 # keyingi qadamlarda yoziladigan bo'limlar
 COMING_SOON_BUTTONS = [
-    BTN_NEW_ORDER,
-    BTN_MY_ORDERS,
     BTN_INCOMING_ORDERS,
     BTN_SHOPPING_LIST,
     BTN_GOING_TO_MARKET,
@@ -71,9 +71,8 @@ async def post_shutdown(application: Application) -> None:
         await db.close()
 
 
-def main() -> None:
-    setup_logging(settings.log_level)
-
+def build_application() -> Application:
+    """Botni yig'adi: sozlamalar va barcha handlerlar. Ishga tushirmaydi."""
     application = (
         Application.builder()
         .token(settings.bot_token)
@@ -83,8 +82,9 @@ def main() -> None:
         .build()
     )
 
-    # ro'yxatdan o'tish suhbati (boshqa handlerlardan oldin turishi shart)
+    # suhbatlar (boshqa handlerlardan oldin turishi shart)
     application.add_handler(build_registration_handler())
+    application.add_handler(build_ordering_handler())
 
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
@@ -95,9 +95,15 @@ def main() -> None:
     application.add_handler(
         CallbackQueryHandler(callback=shop_decision, pattern=rf"^{CB_SHOP_DECISION}:")
     )
+    application.add_handler(
+        CallbackQueryHandler(callback=cancel_order, pattern=rf"^{CB_ORDER_CANCEL}:")
+    )
 
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
+    application.add_handler(
+        MessageHandler(filters=filters.Text([BTN_MY_ORDERS]), callback=show_my_orders)
+    )
     application.add_handler(
         MessageHandler(filters=filters.Text(COMING_SOON_BUTTONS), callback=coming_soon)
     )
@@ -108,6 +114,12 @@ def main() -> None:
     # error handler
     application.add_error_handler(error_handler)
 
+    return application
+
+
+def main() -> None:
+    setup_logging(settings.log_level)
+    application = build_application()
     logger.info("Bot ishga tushdi")
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 

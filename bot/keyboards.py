@@ -11,6 +11,8 @@ from telegram import (
     ReplyKeyboardMarkup,
 )
 
+from bot.constants import POPULAR_PRODUCTS, UNITS
+
 # ---------- tugma matnlari ----------
 
 # umumiy
@@ -36,8 +38,16 @@ BTN_GOING_TO_MARKET = "📢 Bozorga boraman"
 # ikkala rol uchun
 BTN_UPDATE_LOCATION = "📍 Manzilni yangilash"
 
-# inline tugmalar uchun callback_data prefiksi
+# buyurtma berish
+BTN_ADD_MORE = "➕ Yana qo'shish"
+BTN_FINISH_CART = "✅ Yakunlash"
+BTN_HOME_ADDRESS = "🏠 Uy manzilim"
+BTN_CURRENT_LOCATION = "📍 Hozirgi joylashuvim"
+BTN_CONFIRM_ORDER = "✅ Tasdiqlash"
+
+# inline tugmalar uchun callback_data prefikslari
 CB_SHOP_DECISION = "shop"
+CB_ORDER_CANCEL = "order_cancel"
 
 # ---------- klaviaturalar ----------
 
@@ -108,6 +118,58 @@ def shop_decision_keyboard(user_id: int) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(
                     text="🚫 Rad etish", callback_data=f"{CB_SHOP_DECISION}:reject:{user_id}"
                 ),
+            ]
+        ]
+    )
+
+
+def _rows(texts: list[str], per_row: int) -> list[list[KeyboardButton]]:
+    """Tugmalarni har qatorda per_row tadan joylaydi."""
+    buttons = [KeyboardButton(text=t) for t in texts]
+    return [buttons[i : i + per_row] for i in range(0, len(buttons), per_row)]
+
+
+product_keyboard = ReplyKeyboardMarkup(
+    keyboard=[*_rows(list(POPULAR_PRODUCTS), 2), [KeyboardButton(text=BTN_CANCEL)]],
+    resize_keyboard=True,
+)
+
+unit_keyboard = ReplyKeyboardMarkup(
+    keyboard=[*_rows(list(UNITS), 3), [KeyboardButton(text=BTN_CANCEL)]],
+    resize_keyboard=True,
+)
+
+cart_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text=BTN_ADD_MORE), KeyboardButton(text=BTN_FINISH_CART)],
+        [KeyboardButton(text=BTN_CANCEL)],
+    ],
+    resize_keyboard=True,
+)
+
+address_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text=BTN_HOME_ADDRESS)],
+        [KeyboardButton(text=BTN_CURRENT_LOCATION, request_location=True)],
+        [KeyboardButton(text=BTN_CANCEL)],
+    ],
+    resize_keyboard=True,
+)
+
+confirm_keyboard = ReplyKeyboardMarkup(
+    keyboard=[[KeyboardButton(text=BTN_CONFIRM_ORDER)], [KeyboardButton(text=BTN_CANCEL)]],
+    resize_keyboard=True,
+)
+
+
+def order_cancel_keyboard(order_id: int) -> InlineKeyboardMarkup:
+    """Kutilayotgan buyurtma ostidagi "Bekor qilish" tugmasi."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="❌ Bekor qilish", callback_data=f"{CB_ORDER_CANCEL}:{order_id}"
+                )
             ]
         ]
     )
