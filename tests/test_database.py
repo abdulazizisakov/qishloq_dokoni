@@ -170,3 +170,114 @@ async def test_shop_accepted_items(db):
     rows = await db.get_shop_accepted_items(2)
     assert [r["product"] for r in rows] == ["Shakar", "Un"]
     assert {r["order_id"] for r in rows} == {accepted}
+
+
+
+
+# ---------- buyurtma hayot sikli ----------
+
+
+async def _accepted_order(db):
+    """Yordamchi: xaridor 1, do'konchi 2 va do'konchi qabul qilgan buyurtma."""
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer")
+    await db.add_user(2, "Rustam", "+998902222222", "shop_owner", shop_name="Baraka")
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.accept_order(order_id, 2)
+    return order_id
+
+
+@pytest.mark.asyncio
+async def test_accept_saves_markup_snapshot(db):
+    order_id = await _accepted_order(db)
+    assert (await db.get_order(order_id))["markup_percent"] == 10
+
+
+@pytest.mark.asyncio
+async def test_deposit_flow_and_shopping_list(db):
+    order_id = await _accepted_order(db)
+    assert await db.request_deposit(order_id, 2, 86000) is True
+    # avans to'lanmaguncha bozor ro'yxatiga kirmaydi
+    assert await db.get_shop_accepted_items(2) == []
+    assert await db.count_awaiting_deposit(2) == 1
+
+    assert await db.request_deposit(order_id, 3, 1000) is False  # begona do'konchi
+    assert await db.mark_deposit_paid(order_id, 2) is True
+    assert await db.mark_deposit_paid(order_id, 2) is False  # ikki marta emas
+    assert len(await db.get_shop_accepted_items(2)) == 2
+
+
+@pytest.mark.asyncio
+async def test_mark_order_arrived(db):
+    order_id = await _accepted_order(db)
+    items = await db.get_order_items(order_id)
+    prices = {items[0]["id"]: 13000, items[1]["id"]: None}  # un topilmadi
+
+    assert await db.mark_order_arrived(order_id, 3, prices, 65000, 71500) is None  # begona
+    assert await db.mark_order_arrived(order_id, 2, prices, 65000, 71500) == "ready"
+
+    order = await db.get_order(order_id)
+    assert (order["status"], order["total_actual"], order["total_final"]) == ("ready", 65000, 71500)
+    items = await db.get_order_items(order_id)
+    assert [(i["price_actual"], i["is_found"]) for i in items] == [(13000, 1), (None, 0)]
+
+
+@pytest.mark.asyncio
+async def test_nothing_found(db):
+    order_id = await _accepted_order(db)
+    items = await db.get_order_items(order_id)
+    prices = {item["id"]: None for item in items}
+    assert await db.mark_order_arrived(order_id, 2, prices, 0, 0) == "not_found"
+
+
+@pytest.mark.asyncio
+async def test_complete_order_delivered_and_not_picked(db):
+    first = await _accepted_order(db)
+    second = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.accept_order(second, 2)
+    for order_id in (first, second):
+        items = await db.get_order_items(order_id)
+        await db.mark_order_arrived(order_id, 2, {i["id"]: 1000 for i in items}, 6000, 6600)
+
+    assert await db.complete_order(first, 2, delivered=True) is True
+    assert await db.complete_order(first, 2, delivered=True) is False  # allaqachon yopilgan
+    assert await db.complete_order(second, 2, delivered=False) is True
+
+    assert (await db.get_order(first))["status"] == "delivered"
+    assert (await db.get_order(second))["status"] == "not_picked"
+    assert (await db.get_user(1))["no_show_count"] == 1
+    assert await db.get_shop_orders(2) == []
+
+
+@pytest.mark.asyncio
+async def test_migration_adds_missing_columns(tmp_path):
+    """Eski versiyadagi bazaga yangi ustunlar avtomatik qo'shiladi, ma'lumot saqlanadi."""
+    import aiosqlite
+
+    path = tmp_path / "old.db"
+    async with aiosqlite.connect(path) as conn:  # 10-qadamdagi eski tuzilma (qisqartirilgan)
+        await conn.execute(
+            "CREATE TABLE users (user_id INTEGER PRIMARY KEY, full_name TEXT NOT NULL, "
+            "phone TEXT, role TEXT NOT NULL, shop_name TEXT, shop_status TEXT, village TEXT, "
+            "latitude REAL, longitude REAL, radius_km REAL NOT NULL DEFAULT 10, "
+            "no_show_count INTEGER NOT NULL DEFAULT 0, is_blocked INTEGER NOT NULL DEFAULT 0, "
+            "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
+        await conn.execute(
+            "INSERT INTO users (user_id, full_name, role) VALUES (7, 'Eski', 'customer')"
+        )
+        await conn.commit()
+
+    database = Database(path)
+    await database.connect()
+    user = await database.get_user(7)
+    assert user["full_name"] == "Eski"
+    assert user["markup_percent"] == 10
+    await database.close()
+
+
+@pytest.mark.asyncio
+async def test_get_order_has_customer_details(db):
+    order_id = await _accepted_order(db)
+    order = await db.get_order(order_id)
+    assert order["customer_phone"] == "+998901111111"
+    assert order["no_show_count"] == 0

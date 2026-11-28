@@ -10,6 +10,7 @@ from bot import messages
 from bot.constants import ORDER_PENDING, ORDER_STATUS_LABELS, ROLE_CUSTOMER
 from bot.database.db import Database
 from bot.keyboards import order_cancel_keyboard
+from bot.services.billing import amount_to_pay
 from bot.services.pricing import format_quantity, format_som
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,13 @@ async def show_my_orders(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
             items=items_text,
             total=format_som(order["total_estimate"]),
         )
+        if order["total_final"] is not None:
+            to_pay = amount_to_pay(
+                order["total_final"], order["deposit_amount"], bool(order["deposit_paid"])
+            )
+            text += messages.ORDER_FINAL_LINE.format(
+                final=format_som(order["total_final"]), to_pay=format_som(to_pay)
+            )
         keyboard = order_cancel_keyboard(order["id"]) if order["status"] == ORDER_PENDING else None
         await update.effective_message.reply_text(text=text, reply_markup=keyboard)
 

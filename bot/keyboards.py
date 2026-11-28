@@ -34,6 +34,7 @@ BTN_MY_ORDERS = "📦 Mening buyurtmalarim"
 BTN_INCOMING_ORDERS = "📋 Yangi buyurtmalar"
 BTN_SHOPPING_LIST = "🧾 Bozor ro'yxati"
 BTN_GOING_TO_MARKET = "📢 Bozorga boraman"
+BTN_SHOP_ORDERS = "📦 Qabul qilinganlar"
 
 # ikkala rol uchun
 BTN_UPDATE_LOCATION = "📍 Manzilni yangilash"
@@ -48,6 +49,7 @@ BTN_CONFIRM_ORDER = "✅ Tasdiqlash"
 # inline tugmalar uchun callback_data prefikslari
 CB_SHOP_DECISION = "shop"
 CB_ORDER_CANCEL = "order_cancel"
+CB_ORDER_ACCEPT = "order_accept"
 
 # ---------- klaviaturalar ----------
 
@@ -100,8 +102,8 @@ customer_menu = ReplyKeyboardMarkup(
 shop_menu = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text=BTN_INCOMING_ORDERS), KeyboardButton(text=BTN_SHOPPING_LIST)],
-        [KeyboardButton(text=BTN_GOING_TO_MARKET), KeyboardButton(text=BTN_UPDATE_LOCATION)],
-        [KeyboardButton(text=BTN_HELP)],
+        [KeyboardButton(text=BTN_SHOP_ORDERS), KeyboardButton(text=BTN_GOING_TO_MARKET)],
+        [KeyboardButton(text=BTN_UPDATE_LOCATION), KeyboardButton(text=BTN_HELP)],
     ],
     resize_keyboard=True,
 )
@@ -175,11 +177,6 @@ def order_cancel_keyboard(order_id: int) -> InlineKeyboardMarkup:
     )
 
 
-
-
-CB_ORDER_ACCEPT = "order_accept"
-
-
 def order_accept_keyboard(order_id: int) -> InlineKeyboardMarkup:
     """Do'konchi uchun: yangi buyurtma ostidagi "Qabul qilaman" tugmasi."""
     return InlineKeyboardMarkup(
@@ -191,3 +188,76 @@ def order_accept_keyboard(order_id: int) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+# ---------- buyurtma hayot sikli (do'konchi) ----------
+
+CB_DEPOSIT_REQUEST = "dep_req"  # dep_req:<order_id>:<foiz>
+CB_DEPOSIT_PAID = "dep_paid"  # dep_paid:<order_id>
+CB_ARRIVED = "arrived"  # arrived:<order_id>
+CB_COMPLETE = "complete"  # complete:<order_id>:<delivered|not_picked>
+
+DEPOSIT_OPTIONS = (20, 50)
+
+BTN_PRICE_AS_ESTIMATED = "✅ Taxminiy narx to'g'ri"
+BTN_NOT_FOUND = "🔍 Topilmadi"
+BTN_CONFIRM_ARRIVAL = "📦 Do'konga keldi"
+
+actual_price_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text=BTN_PRICE_AS_ESTIMATED), KeyboardButton(text=BTN_NOT_FOUND)],
+        [KeyboardButton(text=BTN_CANCEL)],
+    ],
+    resize_keyboard=True,
+)
+
+confirm_arrival_keyboard = ReplyKeyboardMarkup(
+    keyboard=[[KeyboardButton(text=BTN_CONFIRM_ARRIVAL)], [KeyboardButton(text=BTN_CANCEL)]],
+    resize_keyboard=True,
+)
+
+
+def shop_order_keyboard(order) -> InlineKeyboardMarkup | None:
+    """Do'konchidagi buyurtma kartasi ostidagi tugmalar — buyurtma holatiga qarab."""
+    order_id = order["id"]
+    rows: list[list[InlineKeyboardButton]] = []
+
+    if order["status"] == "accepted":
+        if order["deposit_amount"] == 0:
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text=f"💵 Avans {pct}%",
+                        callback_data=f"{CB_DEPOSIT_REQUEST}:{order_id}:{pct}",
+                    )
+                    for pct in DEPOSIT_OPTIONS
+                ]
+            )
+        elif not order["deposit_paid"]:
+            rows.append(
+                [
+                    InlineKeyboardButton(
+                        text="✅ Avans olindi", callback_data=f"{CB_DEPOSIT_PAID}:{order_id}"
+                    )
+                ]
+            )
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🧾 Bozordan keldim", callback_data=f"{CB_ARRIVED}:{order_id}"
+                )
+            ]
+        )
+    elif order["status"] == "ready":
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="✔️ Topshirildi", callback_data=f"{CB_COMPLETE}:{order_id}:delivered"
+                ),
+                InlineKeyboardButton(
+                    text="⚠️ Olib ketilmadi", callback_data=f"{CB_COMPLETE}:{order_id}:not_picked"
+                ),
+            ]
+        )
+
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None

@@ -148,6 +148,37 @@ ORDER_CANCEL_TOO_LATE = (
     "Bu buyurtmani endi bekor qilib bo'lmaydi: u allaqachon qabul qilingan yoki bekor qilingan."
 )
 
+# ---------- do'konchi ----------
+
+INCOMING_EMPTY = "📭 Do'koningizdan {radius} km radiusda hozircha yangi buyurtma yo'q."
+INCOMING_TITLE = (
+    "📋 <b>{radius} km radiusdagi yangi buyurtmalar</b>\n"
+    "Eng yaqinidan boshlab {count} tasi ko'rsatilmoqda 👇"
+)
+INCOMING_CARD = (
+    "🆔 <b>#{order_id}</b> · 📍 {distance} km\n👤 {customer}\n\n{items}\n"
+    "💰 Taxminiy jami: <b>{total}</b>"
+)
+ACCEPTED_BY_YOU = "\n\n✅ <b>Siz qabul qildingiz</b>\n📱 Xaridor telefoni: {phone}"
+ORDER_ALREADY_TAKEN = "Bu buyurtmani boshqa do'konchi qabul qilib bo'ldi yoki u bekor qilingan."
+ORDER_OUT_OF_RANGE = "Bu buyurtma sizning hududingizdan tashqarida."
+SHOP_ONLY = "Bu bo'lim faqat tasdiqlangan do'konchilar uchun."
+
+CUSTOMER_ORDER_ACCEPTED = (
+    "🤝 <b>#{order_id}</b> raqamli buyurtmangizni «{shop_name}» do'koni qabul qildi!\n\n"
+    "💡 Do'kon ustamasi: {markup}%. Yakuniy narx bozordagi haqiqiy narx bilan, "
+    "mahsulotlar do'konga kelganda aniq bo'ladi.\n"
+    "📱 Do'kon telefoni: {shop_phone}"
+)
+
+SHOPPING_LIST_EMPTY = (
+    "🧾 Hali qabul qilingan buyurtmalar yo'q.\n"
+    "Avval «📋 Yangi buyurtmalar» bo'limidan buyurtma qabul qiling."
+)
+SHOPPING_LIST_TITLE = "🧾 <b>BOZOR RO'YXATI</b>\nQabul qilingan buyurtmalar: {orders} ta\n"
+SHOPPING_LIST_LINE = "\n{n}. <b>{product}</b> — {qty} {unit} — {total}\n    👥 {buyers}"
+SHOPPING_LIST_TOTAL = "\n\n💰 <b>JAMI BUDJET: {total}</b>"
+
 # ---------- admin ----------
 
 ADMIN_NEW_SHOP = (
@@ -170,33 +201,85 @@ STATS = (
 )
 
 
+# ---------- buyurtma hayot sikli ----------
 
+UNRELIABLE_CUSTOMER = "\n⚠️ Bu xaridor {count} marta buyurtmani olib ketmagan"
 
-# ---------- do'konchi ----------
-
-INCOMING_EMPTY = "📭 Do'koningizdan {radius} km radiusda hozircha yangi buyurtma yo'q."
-INCOMING_TITLE = (
-    "📋 <b>{radius} km radiusdagi yangi buyurtmalar</b>\n"
-    "Eng yaqinidan boshlab {count} tasi ko'rsatilmoqda 👇"
+SHOP_ORDERS_EMPTY = "📦 Hozir ishlov berilayotgan buyurtmalar yo'q."
+SHOP_ORDERS_TITLE = "📦 <b>Qabul qilingan buyurtmalaringiz:</b> {count} ta"
+SHOP_ORDER_CARD = (
+    "🆔 <b>#{order_id}</b> · {status}\n"
+    "👤 {customer} · 📱 {phone}{warning}\n\n"
+    "{items}\n"
+    "💰 {total_label}: <b>{total}</b>{deposit}"
 )
-INCOMING_CARD = (
-    "🆔 <b>#{order_id}</b> · 📍 {distance} km\n👤 {customer}\n\n{items}\n"
-    "💰 Taxminiy jami: <b>{total}</b>"
-)
-ACCEPTED_BY_YOU = "\n\n✅ <b>Siz qabul qildingiz</b>\n📱 Xaridor telefoni: {phone}"
-ORDER_ALREADY_TAKEN = "Bu buyurtmani boshqa do'konchi qabul qilib bo'ldi yoki u bekor qilingan."
-ORDER_OUT_OF_RANGE = "Bu buyurtma sizning hududingizdan tashqarida."
-SHOP_ONLY = "Bu bo'lim faqat tasdiqlangan do'konchilar uchun."
-
-CUSTOMER_ORDER_ACCEPTED = (
-    "🤝 <b>#{order_id}</b> raqamli buyurtmangizni «{shop_name}» do'koni qabul qildi!\n\n"
-    "Mahsulotlar do'konga kelganda sizga xabar beramiz."
+TOTAL_ESTIMATE_LABEL = "Taxminiy jami (ustama bilan)"
+TOTAL_FINAL_LABEL = "Yakuniy jami"
+DEPOSIT_WAITING = "\n💵 Avans: {amount} — <i>kutilmoqda</i>"
+DEPOSIT_RECEIVED = "\n💵 Avans: {amount} — olingan ✅"
+AWAITING_DEPOSIT_NOTE = (
+    "\n\n⏳ Yana {count} ta buyurtma avans kutmoqda, ular ro'yxatga kiritilmadi."
 )
 
-SHOPPING_LIST_EMPTY = (
-    "🧾 Hali qabul qilingan buyurtmalar yo'q.\n"
-    "Avval «📋 Yangi buyurtmalar» bo'limidan buyurtma qabul qiling."
+DEPOSIT_REQUESTED_SHOP = "💵 #{order_id} uchun {amount} avans so'raldi. Xaridorga xabar yuborildi."
+DEPOSIT_REQUESTED_CUSTOMER = (
+    "💵 «{shop_name}» do'koni <b>#{order_id}</b> buyurtmangiz uchun "
+    "<b>{amount}</b> avans so'radi.\n\n"
+    "Avansni do'konchiga naqd yoki karta orqali to'lang. To'lov qabul qilingach, "
+    "do'konchi mahsulotlarni bozordan olib keladi.\n"
+    "📱 Do'kon telefoni: {shop_phone}"
 )
-SHOPPING_LIST_TITLE = "🧾 <b>BOZOR RO'YXATI</b>\nQabul qilingan buyurtmalar: {orders} ta\n"
-SHOPPING_LIST_LINE = "\n{n}. <b>{product}</b> — {qty} {unit} — {total}\n    👥 {buyers}"
-SHOPPING_LIST_TOTAL = "\n\n💰 <b>JAMI BUDJET: {total}</b>"
+DEPOSIT_PAID_SHOP = "✅ #{order_id} uchun avans olindi deb belgilandi."
+DEPOSIT_PAID_CUSTOMER = (
+    "✅ <b>#{order_id}</b> buyurtmangiz uchun avansingiz qabul qilindi. "
+    "Do'konchi mahsulotlarni bozordan olib keladi."
+)
+ACTION_NOT_AVAILABLE = "Bu amalni endi bajarib bo'lmaydi: buyurtma holati o'zgargan."
+
+ARRIVAL_ASK_PRICE = (
+    "🧾 <b>#{order_id}</b> · mahsulot {n}/{count}\n\n"
+    "<b>{product}</b> — {qty} {unit}\n"
+    "Taxminiy narx: 1 {unit} = {estimate}\n\n"
+    "1 {unit} uchun bozordagi <b>haqiqiy narxni</b> yozing yoki pastdagi tugmani bosing 👇"
+)
+ARRIVAL_SUMMARY_LINE = "• {product} — {qty} {unit} × {price} = {total}"
+ARRIVAL_SUMMARY_NOT_FOUND = "• {product} — 🔍 topilmadi"
+ARRIVAL_SUMMARY = (
+    "🧾 <b>#{order_id} — yakuniy hisob</b>\n\n"
+    "{lines}\n\n"
+    "Bozordagi narx: {actual}\n"
+    "Ustama {markup}%: +{markup_amount}\n"
+    "💰 <b>Jami: {final}</b>{deposit}\n"
+    "👉 Xaridor to'laydi: <b>{to_pay}</b>{refund}\n\n"
+    "To'g'ri bo'lsa, «📦 Do'konga keldi» tugmasini bosing — xaridorga xabar boradi."
+)
+ARRIVAL_DEPOSIT_LINE = "\nAvans (olingan): −{amount}"
+ARRIVAL_DONE_SHOP = "✅ #{order_id} do'konga keldi deb belgilandi. Xaridorga xabar yuborildi."
+ARRIVAL_NOTHING_FOUND_SHOP = (
+    "🔍 #{order_id}: hech bir mahsulot topilmadi. Buyurtma yopildi, xaridorga xabar yuborildi."
+)
+ARRIVAL_CANCELLED = "❌ Bekor qilindi. Buyurtma o'zgarishsiz qoldi."
+
+CUSTOMER_ORDER_READY = (
+    "📦 <b>#{order_id}</b> buyurtmangiz do'konda! Olib ketishingiz mumkin.\n\n"
+    "{lines}\n\n"
+    "💰 Jami (ustama bilan): <b>{final}</b>{deposit}\n"
+    "👉 To'lanadi: <b>{to_pay}</b>{refund}\n\n"
+    "🏪 {shop_name} · 📱 {shop_phone}"
+)
+CUSTOMER_NOTHING_FOUND = (
+    "😔 Afsuski, <b>#{order_id}</b> buyurtmangizdagi mahsulotlar bozorda topilmadi.\n"
+    "Avans to'lagan bo'lsangiz, uni qaytarish uchun do'konchi bilan bog'laning: {shop_phone}"
+)
+CUSTOMER_ORDER_DELIVERED = (
+    "✅ <b>#{order_id}</b> buyurtmangiz topshirildi. Xaridingiz uchun rahmat!"
+)
+CUSTOMER_NOT_PICKED = (
+    "⚠️ <b>#{order_id}</b> buyurtmangizni olib ketmadingiz deb belgilandi.\n"
+    "Buyurtmalarni o'z vaqtida olib keting — aks holda keyingi safar do'konchilar avans so'raydi."
+)
+COMPLETED_DELIVERED = "\n\n✔️ <b>Topshirildi</b>"
+COMPLETED_NOT_PICKED = "\n\n⚠️ <b>Olib ketilmadi</b>"
+
+ORDER_FINAL_LINE = "\n💳 Yakuniy jami: <b>{final}</b> · to'lanadi: <b>{to_pay}</b>"
+REFUND_LINE = "\n↩️ Avansdan qaytariladi: <b>{amount}</b>"

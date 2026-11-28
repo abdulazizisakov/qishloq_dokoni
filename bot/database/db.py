@@ -9,6 +9,17 @@ logger = logging.getLogger(__name__)
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
+# Eski bazalarga keyinroq qo'shilgan ustunlar: (jadval, ustun, ta'rifi).
+# schema.sql yangi bazani to'liq yaratadi, bu ro'yxat esa avvaldan bor bazani yangilaydi.
+MIGRATIONS = [
+    ("users", "markup_percent", "REAL NOT NULL DEFAULT 10"),
+    ("orders", "markup_percent", "REAL"),
+    ("orders", "total_final", "INTEGER"),
+    ("orders", "deposit_amount", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "deposit_paid", "INTEGER NOT NULL DEFAULT 0"),
+    ("orders", "ready_at", "TEXT"),
+]
+
 
 class Database:
     def __init__(self, path: Path) -> None:
@@ -30,8 +41,18 @@ class Database:
         await self._conn.execute("PRAGMA journal_mode = WAL")  # bir vaqtda o'qish/yozish
         await self._conn.execute("PRAGMA foreign_keys = ON")  # jadvallar bog'liqligini tekshirish
         await self._conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+        await self._migrate()
         await self._conn.commit()
         logger.info("Baza ulandi: %s", self.path)
+
+    async def _migrate(self) -> None:
+        """Yetishmayotgan ustunlarni qo'shadi. Har safar xavfsiz ishga tushadi."""
+        for table, column, definition in MIGRATIONS:
+            async with self.conn.execute(f"PRAGMA table_info({table})") as cur:
+                existing = {row["name"] for row in await cur.fetchall()}
+            if column not in existing:
+                await self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                logger.info("Migratsiya: %s.%s qo'shildi", table, column)
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -188,8 +209,6 @@ class Database:
         await self.conn.commit()
         return cur.rowcount == 1
 
-
-    
     # ---------- do'konchi uchun ----------
 
     async def get_pending_orders_in_box(
@@ -197,7 +216,7 @@ class Database:
     ) -> list[aiosqlite.Row]:
         """Berilgan "kvadrat" ichidagi kutilayotgan buyurtmalar (xaridor ismi bilan)."""
         query = """
-            SELECT o.*, u.full_name AS customer_name
+            SELECT o.*, u.full_name AS customer_name, u.no_show_count
             FROM orders o
             JOIN users u ON u.user_id = o.customer_id
             WHERE o.status = 'pending'
@@ -209,9 +228,10 @@ class Database:
             return list(await cur.fetchall())
 
     async def get_order(self, order_id: int) -> aiosqlite.Row | None:
-        """Bitta buyurtma, xaridorning ismi va telefoni bilan."""
+        """Bitta buyurtma, xaridorning ismi, telefoni va ishonch reytingi bilan."""
         query = """
-            SELECT o.*, u.full_name AS customer_name, u.phone AS customer_phone
+            SELECT o.*, u.full_name AS customer_name, u.phone AS customer_phone,
+                   u.no_show_count
             FROM orders o
             JOIN users u ON u.user_id = o.customer_id
             WHERE o.id = ?
@@ -229,16 +249,20 @@ class Database:
             """
             UPDATE orders
             SET status = 'accepted', shop_id = ?,
+                markup_percent = (SELECT markup_percent FROM users WHERE user_id = ?),
                 accepted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND status = 'pending'
             """,
-            (shop_id, order_id),
+            (shop_id, shop_id, order_id),
         )
         await self.conn.commit()
         return cur.rowcount == 1
 
     async def get_shop_accepted_items(self, shop_id: int) -> list[aiosqlite.Row]:
-        """Do'konchi qabul qilgan (hali olib kelinmagan) buyurtmalarning barcha mahsulotlari."""
+        """Bozor ro'yxati uchun: qabul qilingan buyurtmalarning mahsulotlari.
+
+        Avans so'ralgan-u, hali to'lanmagan buyurtmalar kirmaydi.
+        """
         query = """
             SELECT i.product, i.product_norm, i.quantity, i.unit,
                    i.price_estimate AS price, o.id AS order_id, u.full_name AS customer_name
@@ -246,7 +270,132 @@ class Database:
             JOIN orders o ON o.id = i.order_id
             JOIN users u ON u.user_id = o.customer_id
             WHERE o.shop_id = ? AND o.status = 'accepted'
+              AND (o.deposit_amount = 0 OR o.deposit_paid = 1)
             ORDER BY o.id, i.id
         """
         async with self.conn.execute(query, (shop_id,)) as cur:
             return list(await cur.fetchall())
+
+    # ---------- buyurtma hayot sikli ----------
+
+    async def get_shop_orders(self, shop_id: int, limit: int = 10) -> list[aiosqlite.Row]:
+        """Do'konchining ishlov berilayotgan buyurtmalari (qabul qilingan yoki do'konda)."""
+        query = """
+            SELECT o.*, u.full_name AS customer_name, u.phone AS customer_phone,
+                   u.no_show_count
+            FROM orders o
+            JOIN users u ON u.user_id = o.customer_id
+            WHERE o.shop_id = ? AND o.status IN ('accepted', 'ready')
+            ORDER BY o.id
+            LIMIT ?
+        """
+        async with self.conn.execute(query, (shop_id, limit)) as cur:
+            return list(await cur.fetchall())
+
+    async def count_awaiting_deposit(self, shop_id: int) -> int:
+        query = """
+            SELECT COUNT(*) FROM orders
+            WHERE shop_id = ? AND status = 'accepted' AND deposit_amount > 0 AND deposit_paid = 0
+        """
+        async with self.conn.execute(query, (shop_id,)) as cur:
+            row = await cur.fetchone()
+        return row[0]
+
+    async def request_deposit(self, order_id: int, shop_id: int, amount: int) -> bool:
+        """Do'konchi avans so'raydi (faqat o'z buyurtmasiga, avans hali olinmagan bo'lsa)."""
+        cur = await self.conn.execute(
+            """
+            UPDATE orders SET deposit_amount = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND shop_id = ? AND status = 'accepted' AND deposit_paid = 0
+            """,
+            (amount, order_id, shop_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    async def mark_deposit_paid(self, order_id: int, shop_id: int) -> bool:
+        cur = await self.conn.execute(
+            """
+            UPDATE orders SET deposit_paid = 1, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND shop_id = ? AND status = 'accepted'
+              AND deposit_amount > 0 AND deposit_paid = 0
+            """,
+            (order_id, shop_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    async def mark_order_arrived(
+        self,
+        order_id: int,
+        shop_id: int,
+        actual_prices: dict[int, int | None],
+        total_actual: int,
+        total_final: int,
+    ) -> str | None:
+        """Bozordan qaytgach: haqiqiy narxlarni yozadi va buyurtmani "do'konda" qiladi.
+
+        actual_prices: {mahsulot_id: haqiqiy narx yoki None (topilmadi)}.
+        Hech narsa topilmagan bo'lsa holat 'not_found' bo'ladi.
+        Yangi holatni qaytaradi; buyurtma topilmasa yoki bu do'konchiniki bo'lmasa None.
+        """
+        new_status = "ready" if any(p is not None for p in actual_prices.values()) else "not_found"
+        try:
+            cur = await self.conn.execute(
+                """
+                UPDATE orders
+                SET status = ?, total_actual = ?, total_final = ?,
+                    ready_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND shop_id = ? AND status = 'accepted'
+                """,
+                (new_status, total_actual, total_final, order_id, shop_id),
+            )
+            if cur.rowcount != 1:
+                await self.conn.rollback()
+                return None
+            await self.conn.executemany(
+                """
+                UPDATE order_items SET price_actual = ?, is_found = ?
+                WHERE id = ? AND order_id = ?
+                """,
+                [
+                    (price, 0 if price is None else 1, item_id, order_id)
+                    for item_id, price in actual_prices.items()
+                ],
+            )
+            await self.conn.commit()
+        except Exception:
+            await self.conn.rollback()
+            raise
+        return new_status
+
+    async def complete_order(self, order_id: int, shop_id: int, delivered: bool) -> bool:
+        """Do'kondagi buyurtmani yopadi: topshirildi yoki olib ketilmadi.
+
+        Olib ketilmagan bo'lsa, xaridorning "olib ketmaganlar" hisoblagichi oshadi.
+        """
+        status = "delivered" if delivered else "not_picked"
+        try:
+            cur = await self.conn.execute(
+                """
+                UPDATE orders SET status = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND shop_id = ? AND status = 'ready'
+                """,
+                (status, order_id, shop_id),
+            )
+            if cur.rowcount != 1:
+                await self.conn.rollback()
+                return False
+            if not delivered:
+                await self.conn.execute(
+                    """
+                    UPDATE users SET no_show_count = no_show_count + 1
+                    WHERE user_id = (SELECT customer_id FROM orders WHERE id = ?)
+                    """,
+                    (order_id,),
+                )
+            await self.conn.commit()
+        except Exception:
+            await self.conn.rollback()
+            raise
+        return True

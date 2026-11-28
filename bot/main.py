@@ -4,6 +4,7 @@ import logging
 
 from telegram import BotCommand, Update
 from telegram.constants import ParseMode
+from telegram.error import NetworkError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -15,19 +16,32 @@ from telegram.ext import (
 )
 
 from bot.callbacks.admin import shop_decision, stats
+from bot.callbacks.arrival import build_arrival_handler
 from bot.callbacks.common import coming_soon, help_command, start, unknown_message
 from bot.callbacks.my_orders import cancel_order, show_my_orders
 from bot.callbacks.ordering import build_ordering_handler
 from bot.callbacks.registration import build_registration_handler
-from bot.callbacks.shop import accept_order, show_incoming_orders, show_shopping_list
+from bot.callbacks.shop import (
+    accept_order,
+    complete_order,
+    deposit_paid,
+    request_deposit,
+    show_incoming_orders,
+    show_shop_orders,
+    show_shopping_list,
+)
 from bot.database.db import Database
 from bot.keyboards import (
     BTN_GOING_TO_MARKET,
     BTN_HELP,
     BTN_INCOMING_ORDERS,
     BTN_MY_ORDERS,
+    BTN_SHOP_ORDERS,
     BTN_SHOPPING_LIST,
     BTN_UPDATE_LOCATION,
+    CB_COMPLETE,
+    CB_DEPOSIT_PAID,
+    CB_DEPOSIT_REQUEST,
     CB_ORDER_ACCEPT,
     CB_ORDER_CANCEL,
     CB_SHOP_DECISION,
@@ -46,6 +60,10 @@ COMING_SOON_BUTTONS = [
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Har qanday kutilmagan xatoni logga yozadi, bot esa ishlashda davom etadi."""
+    if isinstance(context.error, NetworkError):
+        # internet uzilishi yoki sekinligi: kod xatosi emas, kutubxona o'zi qayta urinadi
+        logger.warning("Tarmoq xatosi: %s", context.error)
+        return
     logger.exception("Kutilmagan xato", exc_info=context.error)
 
 
@@ -77,6 +95,13 @@ def build_application() -> Application:
         Application.builder()
         .token(settings.bot_token)
         .defaults(Defaults(parse_mode=ParseMode.HTML))
+        # sekin internetda ham uzilib qolmasligi uchun kutish vaqtlari (soniya)
+        .connect_timeout(20)
+        .read_timeout(30)
+        .write_timeout(30)
+        .pool_timeout(20)
+        .get_updates_connect_timeout(20)
+        .get_updates_read_timeout(40)
         .post_init(post_init)
         .post_shutdown(post_shutdown)
         .build()
@@ -85,6 +110,7 @@ def build_application() -> Application:
     # suhbatlar (boshqa handlerlardan oldin turishi shart)
     application.add_handler(build_registration_handler())
     application.add_handler(build_ordering_handler())
+    application.add_handler(build_arrival_handler())
 
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
@@ -101,6 +127,15 @@ def build_application() -> Application:
     application.add_handler(
         CallbackQueryHandler(callback=accept_order, pattern=rf"^{CB_ORDER_ACCEPT}:")
     )
+    application.add_handler(
+        CallbackQueryHandler(callback=request_deposit, pattern=rf"^{CB_DEPOSIT_REQUEST}:")
+    )
+    application.add_handler(
+        CallbackQueryHandler(callback=deposit_paid, pattern=rf"^{CB_DEPOSIT_PAID}:")
+    )
+    application.add_handler(
+        CallbackQueryHandler(callback=complete_order, pattern=rf"^{CB_COMPLETE}:")
+    )
 
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
@@ -112,6 +147,9 @@ def build_application() -> Application:
     )
     application.add_handler(
         MessageHandler(filters=filters.Text([BTN_SHOPPING_LIST]), callback=show_shopping_list)
+    )
+    application.add_handler(
+        MessageHandler(filters=filters.Text([BTN_SHOP_ORDERS]), callback=show_shop_orders)
     )
     application.add_handler(
         MessageHandler(filters=filters.Text(COMING_SOON_BUTTONS), callback=coming_soon)

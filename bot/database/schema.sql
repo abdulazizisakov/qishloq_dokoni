@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     latitude      REAL,
     longitude     REAL,
     radius_km     REAL    NOT NULL DEFAULT 10,
+    markup_percent REAL   NOT NULL DEFAULT 10,       -- do'kon ustamasi, foizda
     no_show_count INTEGER NOT NULL DEFAULT 0,        -- buyurtmani olib ketmaganlar soni
     is_blocked    INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -27,9 +28,14 @@ CREATE TABLE IF NOT EXISTS orders (
                        'pending', 'accepted', 'ready', 'delivered',
                        'not_picked', 'not_found', 'cancelled', 'expired')),
     total_estimate INTEGER NOT NULL DEFAULT 0,           -- so'mda
-    total_actual   INTEGER,
+    total_actual   INTEGER,                              -- bozordagi haqiqiy narxlar bilan
+    markup_percent REAL,                                 -- qabul qilingan paytdagi ustama
+    total_final    INTEGER,                              -- ustama bilan, xaridor to'laydi
+    deposit_amount INTEGER NOT NULL DEFAULT 0,           -- so'ralgan avans
+    deposit_paid   INTEGER NOT NULL DEFAULT 0,           -- 1 = avans olingan
     created_at     TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     accepted_at    TEXT,
+    ready_at       TEXT,
     updated_at     TEXT
 );
 
