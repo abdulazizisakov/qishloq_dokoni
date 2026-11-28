@@ -306,11 +306,14 @@ LOCATION_UPDATED_SHOP = (
 SHOP_SETTINGS = (
     "⚙️ <b>Do'kon sozlamalari</b>\n\n"
     "📍 Buyurtmalar radiusi: <b>{radius} km</b>\n"
-    "💹 Ustama: <b>{markup}%</b>\n\n"
+    "💹 Ustama: <b>{markup}%</b>\n"
+    "💳 Avans kartasi: {card}\n\n"
     "1-qator — radius, 2-qator — ustama. Kerakli qiymatni bosing 👇\n"
     "<i>Ustama faqat bundan keyin qabul qilinadigan buyurtmalarga qo'llanadi.</i>"
 )
 SETTING_SAVED = "✅ Saqlandi"
+CARD_NOT_SET = "<i>kiritilmagan</i>"
+CARD_SHORT = "<b>{masked}</b> ({holder})"
 
 # ---------- "Bozorga boraman" e'loni ----------
 
@@ -345,4 +348,27 @@ CUSTOMER_ORDER_EXPIRED = (
     "⌛ <b>#{order_id}</b> buyurtmangizni {days} kun ichida hech bir do'kon qabul qilmadi, "
     "shuning uchun u yopildi.\n"
     "Kerak bo'lsa, «🛒 Buyurtma berish» orqali qaytadan buyurtma bering."
+)
+
+
+# ---------- avans kartasi ----------
+
+ASK_CARD_NUMBER = (
+    "💳 Avans qabul qiladigan kartangiz raqamini yozing (16 ta raqam):\n"
+    "<i>Masalan: 8600 1234 5678 9012</i>\n\n"
+    "Bu raqam faqat siz avans so'ragan xaridorga ko'rsatiladi."
+)
+CARD_NUMBER_INVALID = "Karta raqami 16 ta raqamdan iborat bo'lishi kerak. Qaytadan yozing:"
+ASK_CARD_HOLDER = (
+    "👤 Karta egasining ismini yozing (masalan: <i>Rustam K.</i>).\n"
+    "Xaridor pul o'tkazayotganda shu ismni solishtirib ko'radi."
+)
+CARD_HOLDER_INVALID = "Ism {min} tadan {max} tagacha belgidan iborat bo'lsin. Qaytadan yozing:"
+CARD_SAVED = (
+    "✅ Karta saqlandi: {masked} ({holder}).\n"
+    "Endi avans so'raganingizda xaridorga shu karta ko'rsatiladi."
+)
+CARD_REMOVED = "🗑 Karta o'chirildi"
+DEPOSIT_CARD_LINE = (
+    "\n\n💳 Karta: <code>{number}</code> ({holder})\n<i>Raqamni bosing — nusxa olinadi.</i>"
 )

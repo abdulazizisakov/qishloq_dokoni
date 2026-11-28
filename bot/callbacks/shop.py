@@ -13,6 +13,7 @@ from bot.constants import ORDER_PENDING, ORDER_STATUS_LABELS, ROLE_SHOP_OWNER, S
 from bot.database.db import Database
 from bot.keyboards import DEPOSIT_OPTIONS, order_accept_keyboard, shop_order_keyboard
 from bot.services.billing import apply_markup, deposit_for
+from bot.services.card import format_card
 from bot.services.geo import bounding_box, haversine, nearest_within
 from bot.services.pricing import format_quantity, format_som
 from bot.services.shopping_list import build_shopping_list
@@ -50,6 +51,15 @@ def format_items(items: list[aiosqlite.Row]) -> str:
             unit=item["unit"],
         )
         for item in items
+    )
+
+
+def card_line(shop) -> str:
+    """Avans so'ralganda xaridorga ko'rsatiladigan karta (do'konchi kiritgan bo'lsa)."""
+    if not shop["card_number"]:
+        return ""
+    return messages.DEPOSIT_CARD_LINE.format(
+        number=format_card(shop["card_number"]), holder=escape(shop["card_holder"] or "")
     )
 
 
@@ -242,7 +252,8 @@ async def request_deposit(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             order_id=order_id,
             amount=format_som(amount),
             shop_phone=escape(shop["phone"] or "—"),
-        ),
+        )
+        + card_line(shop),
     )
 
 

@@ -19,6 +19,8 @@ MIGRATIONS = [
     ("orders", "deposit_paid", "INTEGER NOT NULL DEFAULT 0"),
     ("orders", "ready_at", "TEXT"),
     ("users", "last_announced_at", "TEXT"),
+    ("users", "card_number", "TEXT"),
+    ("users", "card_holder", "TEXT"),
 ]
 
 
@@ -501,3 +503,17 @@ class Database:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         async with aiosqlite.connect(target_path) as target:
             await self.conn.backup(target)
+
+
+    
+    async def set_card(self, user_id: int, number: str | None, holder: str | None) -> bool:
+        """Do'konchining avans uchun kartasini saqlaydi. None, None — kartani o'chiradi."""
+        cur = await self.conn.execute(
+            """
+            UPDATE users SET card_number = ?, card_holder = ?
+            WHERE user_id = ? AND role = 'shop_owner'
+            """,
+            (number, holder, user_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1

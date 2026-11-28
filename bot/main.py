@@ -36,7 +36,12 @@ from bot.callbacks.shop import (
     show_shop_orders,
     show_shopping_list,
 )
-from bot.callbacks.shop_settings import change_setting, show_shop_settings
+from bot.callbacks.shop_settings import (
+    build_card_handler,
+    change_setting,
+    clear_card,
+    show_shop_settings,
+)
 from bot.database.db import Database
 from bot.keyboards import (
     BTN_GOING_TO_MARKET,
@@ -47,6 +52,7 @@ from bot.keyboards import (
     BTN_SHOP_SETTINGS,
     BTN_SHOPPING_LIST,
     CB_ANNOUNCE,
+    CB_CLEAR_CARD,
     CB_COMPLETE,
     CB_DEPOSIT_PAID,
     CB_DEPOSIT_REQUEST,
@@ -140,6 +146,7 @@ def build_application() -> Application:
     application.add_handler(build_ordering_handler())
     application.add_handler(build_arrival_handler())
     application.add_handler(build_location_handler())
+    application.add_handler(build_card_handler())
 
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
@@ -172,6 +179,9 @@ def build_application() -> Application:
     )
     application.add_handler(
         CallbackQueryHandler(callback=announce_decision, pattern=rf"^{CB_ANNOUNCE}:")
+    )
+    application.add_handler(
+        CallbackQueryHandler(callback=clear_card, pattern=rf"^{CB_CLEAR_CARD}$")
     )
 
     # message handlers

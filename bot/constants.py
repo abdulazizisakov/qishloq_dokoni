@@ -80,3 +80,7 @@ ANNOUNCE_COOLDOWN_HOURS = 12
 ORDER_EXPIRE_DAYS = 7  # shuncha kun hech kim qabul qilmagan buyurtma yopiladi
 BACKUP_KEEP = 7  # nechta kunlik zaxira nusxa saqlanadi
 MAINTENANCE_INTERVAL_SECONDS = 60 * 60  # tekshiruv har soatda
+
+# karta egasining ismi uzunligi
+CARD_HOLDER_MIN = 2
+CARD_HOLDER_MAX = 40

@@ -388,3 +388,19 @@ async def test_backup_copies_data(db, tmp_path):
     await copy.connect()
     assert (await copy.get_user(1))["full_name"] == "Dilnoza"
     await copy.close()
+
+
+
+
+@pytest.mark.asyncio
+async def test_set_card_only_for_shops(db):
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer")
+    await db.add_user(2, "Rustam", "+998902222222", "shop_owner", shop_name="Baraka")
+
+    assert await db.set_card(2, "8600123456789012", "Rustam K.") is True
+    shop = await db.get_user(2)
+    assert (shop["card_number"], shop["card_holder"]) == ("8600123456789012", "Rustam K.")
+
+    assert await db.set_card(2, None, None) is True  # o'chirish
+    assert (await db.get_user(2))["card_number"] is None
+    assert await db.set_card(1, "8600123456789012", "X") is False  # xaridorda karta yo'q

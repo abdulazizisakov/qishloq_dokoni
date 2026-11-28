@@ -270,6 +270,8 @@ def shop_order_keyboard(order) -> InlineKeyboardMarkup | None:
 CB_SET_RADIUS = "set_radius"  # set_radius:<km>
 CB_SET_MARKUP = "set_markup"  # set_markup:<foiz>
 CB_ANNOUNCE = "announce"  # announce:send yoki announce:cancel
+CB_SET_CARD = "set_card"
+CB_CLEAR_CARD = "clear_card"
 
 
 def _option_button(text: str, selected: bool, callback_data: str) -> InlineKeyboardButton:
@@ -277,8 +279,15 @@ def _option_button(text: str, selected: bool, callback_data: str) -> InlineKeybo
     return InlineKeyboardButton(text=f"✓ {text}" if selected else text, callback_data=callback_data)
 
 
-def shop_settings_keyboard(radius_km: float, markup_percent: float) -> InlineKeyboardMarkup:
-    """Radius va ustamani tanlash tugmalari."""
+def shop_settings_keyboard(
+    radius_km: float, markup_percent: float, has_card: bool = False
+) -> InlineKeyboardMarkup:
+    """Radius va ustamani tanlash, avans kartasini kiritish tugmalari."""
+    card_row = [InlineKeyboardButton(text="💳 Karta raqami", callback_data=CB_SET_CARD)]
+    if has_card:
+        card_row.append(
+            InlineKeyboardButton(text="🗑 Kartani o'chirish", callback_data=CB_CLEAR_CARD)
+        )
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -289,6 +298,7 @@ def shop_settings_keyboard(radius_km: float, markup_percent: float) -> InlineKey
                 _option_button(f"{pct}%", pct == markup_percent, f"{CB_SET_MARKUP}:{pct}")
                 for pct in MARKUP_OPTIONS
             ],
+            card_row,
         ]
     )
 
