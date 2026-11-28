@@ -19,6 +19,7 @@ from bot.callbacks.common import coming_soon, help_command, start, unknown_messa
 from bot.callbacks.my_orders import cancel_order, show_my_orders
 from bot.callbacks.ordering import build_ordering_handler
 from bot.callbacks.registration import build_registration_handler
+from bot.callbacks.shop import accept_order, show_incoming_orders, show_shopping_list
 from bot.database.db import Database
 from bot.keyboards import (
     BTN_GOING_TO_MARKET,
@@ -27,6 +28,7 @@ from bot.keyboards import (
     BTN_MY_ORDERS,
     BTN_SHOPPING_LIST,
     BTN_UPDATE_LOCATION,
+    CB_ORDER_ACCEPT,
     CB_ORDER_CANCEL,
     CB_SHOP_DECISION,
 )
@@ -37,8 +39,6 @@ logger = logging.getLogger(__name__)
 
 # keyingi qadamlarda yoziladigan bo'limlar
 COMING_SOON_BUTTONS = [
-    BTN_INCOMING_ORDERS,
-    BTN_SHOPPING_LIST,
     BTN_GOING_TO_MARKET,
     BTN_UPDATE_LOCATION,
 ]
@@ -98,11 +98,20 @@ def build_application() -> Application:
     application.add_handler(
         CallbackQueryHandler(callback=cancel_order, pattern=rf"^{CB_ORDER_CANCEL}:")
     )
+    application.add_handler(
+        CallbackQueryHandler(callback=accept_order, pattern=rf"^{CB_ORDER_ACCEPT}:")
+    )
 
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
     application.add_handler(
         MessageHandler(filters=filters.Text([BTN_MY_ORDERS]), callback=show_my_orders)
+    )
+    application.add_handler(
+        MessageHandler(filters=filters.Text([BTN_INCOMING_ORDERS]), callback=show_incoming_orders)
+    )
+    application.add_handler(
+        MessageHandler(filters=filters.Text([BTN_SHOPPING_LIST]), callback=show_shopping_list)
     )
     application.add_handler(
         MessageHandler(filters=filters.Text(COMING_SOON_BUTTONS), callback=coming_soon)

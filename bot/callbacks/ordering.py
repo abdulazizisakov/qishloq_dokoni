@@ -43,6 +43,7 @@ from bot.keyboards import (
 )
 from bot.services.normalize import normalize_product
 from bot.services.pricing import format_quantity, format_som, parse_price, parse_quantity
+from bot.utils.telegram import safe_reply
 
 logger = logging.getLogger(__name__)
 
@@ -73,21 +74,21 @@ async def start_order(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
     user = await db.get_user(update.effective_user.id)
 
     if user is None:
-        await update.effective_message.reply_text(text=messages.NOT_REGISTERED)
+        await safe_reply(update,text=messages.NOT_REGISTERED)
         return ConversationHandler.END
     if user["role"] != ROLE_CUSTOMER:
-        await update.effective_message.reply_text(text=messages.UNKNOWN)
+        await safe_reply(update,text=messages.UNKNOWN)
         return ConversationHandler.END
 
     active = await db.count_active_orders(user["user_id"])
     if active >= MAX_ACTIVE_ORDERS:
-        await update.effective_message.reply_text(
+        await safe_reply(update,
             text=messages.TOO_MANY_ACTIVE_ORDERS.format(count=active)
         )
         return ConversationHandler.END
 
     context.user_data["cart"] = []
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ASK_PRODUCT, reply_markup=product_keyboard
     )
     return PRODUCT
@@ -96,13 +97,13 @@ async def start_order(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int
 async def receive_product(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     product = " ".join(update.effective_message.text.split())
     if not PRODUCT_NAME_MIN <= len(product) <= PRODUCT_NAME_MAX:
-        await update.effective_message.reply_text(
+        await safe_reply(update,
             text=messages.PRODUCT_NAME_INVALID.format(min=PRODUCT_NAME_MIN, max=PRODUCT_NAME_MAX)
         )
         return PRODUCT
 
     context.user_data["item"] = {"product": product, "product_norm": normalize_product(product)}
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ASK_QUANTITY.format(product=escape(product)), reply_markup=cancel_keyboard
     )
     return QUANTITY
@@ -111,18 +112,18 @@ async def receive_product(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 async def receive_quantity(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     quantity = parse_quantity(update.effective_message.text)
     if quantity is None:
-        await update.effective_message.reply_text(text=messages.QUANTITY_INVALID)
+        await safe_reply(update,text=messages.QUANTITY_INVALID)
         return QUANTITY
 
     context.user_data["item"]["quantity"] = quantity
-    await update.effective_message.reply_text(text=messages.ASK_UNIT, reply_markup=unit_keyboard)
+    await safe_reply(update,text=messages.ASK_UNIT, reply_markup=unit_keyboard)
     return UNIT
 
 
 async def receive_unit(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     item = context.user_data["item"]
     item["unit"] = update.effective_message.text
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ASK_PRICE.format(unit=item["unit"], product=escape(item["product"])),
         reply_markup=cancel_keyboard,
     )
@@ -130,14 +131,14 @@ async def receive_unit(update: Update, context: ContextTypes.DEFAULT_TYPE) -> in
 
 
 async def unit_use_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    await update.effective_message.reply_text(text=messages.UNIT_USE_BUTTON)
+    await safe_reply(update,text=messages.UNIT_USE_BUTTON)
     return UNIT
 
 
 async def receive_price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     price = parse_price(update.effective_message.text)
     if price is None:
-        await update.effective_message.reply_text(text=messages.PRICE_INVALID)
+        await safe_reply(update,text=messages.PRICE_INVALID)
         return PRICE
 
     item = context.user_data.pop("item")
@@ -145,7 +146,7 @@ async def receive_price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
     cart: list[dict] = context.user_data["cart"]
     cart.append(item)
 
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=format_cart(cart) + messages.CART_NEXT, reply_markup=cart_keyboard
     )
     return CART
@@ -153,26 +154,26 @@ async def receive_price(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
 
 async def add_more(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     if len(context.user_data["cart"]) >= MAX_CART_ITEMS:
-        await update.effective_message.reply_text(
+        await safe_reply(update,
             text=messages.CART_FULL.format(max=MAX_CART_ITEMS)
         )
         return CART
 
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ASK_PRODUCT, reply_markup=product_keyboard
     )
     return PRODUCT
 
 
 async def finish_cart(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ASK_ADDRESS, reply_markup=address_keyboard
     )
     return ADDRESS
 
 
 async def cart_use_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    await update.effective_message.reply_text(text=messages.CART_USE_BUTTON)
+    await safe_reply(update,text=messages.CART_USE_BUTTON)
     return CART
 
 
@@ -190,13 +191,13 @@ async def use_current_location(update: Update, context: ContextTypes.DEFAULT_TYP
 
 
 async def address_use_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    await update.effective_message.reply_text(text=messages.ADDRESS_USE_BUTTON)
+    await safe_reply(update,text=messages.ADDRESS_USE_BUTTON)
     return ADDRESS
 
 
 async def ask_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     text = format_cart(context.user_data["cart"]) + "\n\n" + messages.CONFIRM_ORDER
-    await update.effective_message.reply_text(text=text, reply_markup=confirm_keyboard)
+    await safe_reply(update,text=text, reply_markup=confirm_keyboard)
     return CONFIRM
 
 
@@ -212,25 +213,25 @@ async def confirm_order(update: Update, context: ContextTypes.DEFAULT_TYPE) -> i
     logger.info("Yangi buyurtma #%s (xaridor %s)", order_id, update.effective_user.id)
 
     context.user_data.clear()
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ORDER_CREATED.format(order_id=order_id), reply_markup=customer_menu
     )
     return ConversationHandler.END
 
 
 async def confirm_use_button(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
-    await update.effective_message.reply_text(text=messages.CONFIRM_USE_BUTTON)
+    await safe_reply(update,text=messages.CONFIRM_USE_BUTTON)
     return CONFIRM
 
 
 async def text_only(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Matn kutilayotganda rasm, ovoz va h.k. kelsa."""
-    await update.effective_message.reply_text(text=messages.TEXT_ONLY)
+    await safe_reply(update,text=messages.TEXT_ONLY)
 
 
 async def cancel_order_draft(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
     context.user_data.clear()
-    await update.effective_message.reply_text(
+    await safe_reply(update,
         text=messages.ORDER_CANCELLED_DRAFT, reply_markup=customer_menu
     )
     return ConversationHandler.END

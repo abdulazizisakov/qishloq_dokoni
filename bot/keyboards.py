@@ -173,3 +173,21 @@ def order_cancel_keyboard(order_id: int) -> InlineKeyboardMarkup:
             ]
         ]
     )
+
+
+
+
+CB_ORDER_ACCEPT = "order_accept"
+
+
+def order_accept_keyboard(order_id: int) -> InlineKeyboardMarkup:
+    """Do'konchi uchun: yangi buyurtma ostidagi "Qabul qilaman" tugmasi."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="✅ Qabul qilaman", callback_data=f"{CB_ORDER_ACCEPT}:{order_id}"
+                )
+            ]
+        ]
+    )

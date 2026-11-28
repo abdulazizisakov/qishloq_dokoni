@@ -168,3 +168,35 @@ STATS = (
     "🏪 Faol do'konlar: <b>{shops}</b>\n"
     "⏳ Tasdiq kutayotgan do'konlar: <b>{pending}</b>"
 )
+
+
+
+
+# ---------- do'konchi ----------
+
+INCOMING_EMPTY = "📭 Do'koningizdan {radius} km radiusda hozircha yangi buyurtma yo'q."
+INCOMING_TITLE = (
+    "📋 <b>{radius} km radiusdagi yangi buyurtmalar</b>\n"
+    "Eng yaqinidan boshlab {count} tasi ko'rsatilmoqda 👇"
+)
+INCOMING_CARD = (
+    "🆔 <b>#{order_id}</b> · 📍 {distance} km\n👤 {customer}\n\n{items}\n"
+    "💰 Taxminiy jami: <b>{total}</b>"
+)
+ACCEPTED_BY_YOU = "\n\n✅ <b>Siz qabul qildingiz</b>\n📱 Xaridor telefoni: {phone}"
+ORDER_ALREADY_TAKEN = "Bu buyurtmani boshqa do'konchi qabul qilib bo'ldi yoki u bekor qilingan."
+ORDER_OUT_OF_RANGE = "Bu buyurtma sizning hududingizdan tashqarida."
+SHOP_ONLY = "Bu bo'lim faqat tasdiqlangan do'konchilar uchun."
+
+CUSTOMER_ORDER_ACCEPTED = (
+    "🤝 <b>#{order_id}</b> raqamli buyurtmangizni «{shop_name}» do'koni qabul qildi!\n\n"
+    "Mahsulotlar do'konga kelganda sizga xabar beramiz."
+)
+
+SHOPPING_LIST_EMPTY = (
+    "🧾 Hali qabul qilingan buyurtmalar yo'q.\n"
+    "Avval «📋 Yangi buyurtmalar» bo'limidan buyurtma qabul qiling."
+)
+SHOPPING_LIST_TITLE = "🧾 <b>BOZOR RO'YXATI</b>\nQabul qilingan buyurtmalar: {orders} ta\n"
+SHOPPING_LIST_LINE = "\n{n}. <b>{product}</b> — {qty} {unit} — {total}\n    👥 {buyers}"
+SHOPPING_LIST_TOTAL = "\n\n💰 <b>JAMI BUDJET: {total}</b>"

@@ -118,3 +118,55 @@ async def test_cancel_only_own_pending_order(db):
     assert await db.cancel_order(order_id, 2) is False  # birovning buyurtmasi
     assert await db.cancel_order(order_id, 1) is True
     assert await db.cancel_order(order_id, 1) is False  # allaqachon bekor qilingan
+
+
+
+
+# ---------- do'konchi ----------
+
+
+@pytest.mark.asyncio
+async def test_accept_order_only_once(db):
+    await db.add_user(1, "A", "1", "customer")
+    await db.add_user(2, "Shop1", "2", "shop_owner", shop_name="S1")
+    await db.add_user(3, "Shop2", "3", "shop_owner", shop_name="S2")
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+
+    assert await db.accept_order(order_id, 2) is True
+    assert await db.accept_order(order_id, 3) is False  # ikkinchi do'konchi kechikdi
+    order = await db.get_order(order_id)
+    assert order["shop_id"] == 2
+    assert order["status"] == "accepted"
+
+
+@pytest.mark.asyncio
+async def test_pending_orders_in_box(db):
+    await db.add_user(1, "Dilnoza", "1", "customer")
+    near = await db.create_order(1, 40.11, 65.38, ITEMS)
+    await db.create_order(1, 41.30, 69.24, ITEMS)  # uzoqda (Toshkent)
+
+    rows = await db.get_pending_orders_in_box(40.0, 40.2, 65.2, 65.5)
+    assert [r["id"] for r in rows] == [near]
+    assert rows[0]["customer_name"] == "Dilnoza"
+
+
+@pytest.mark.asyncio
+async def test_cancelled_order_cannot_be_accepted(db):
+    await db.add_user(1, "A", "1", "customer")
+    await db.add_user(2, "S", "2", "shop_owner", shop_name="S")
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.cancel_order(order_id, 1)
+    assert await db.accept_order(order_id, 2) is False
+
+
+@pytest.mark.asyncio
+async def test_shop_accepted_items(db):
+    await db.add_user(1, "Dilnoza", "1", "customer")
+    await db.add_user(2, "S", "2", "shop_owner", shop_name="S")
+    accepted = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.create_order(1, 40.1, 65.3, ITEMS)  # qabul qilinmagan
+    await db.accept_order(accepted, 2)
+
+    rows = await db.get_shop_accepted_items(2)
+    assert [r["product"] for r in rows] == ["Shakar", "Un"]
+    assert {r["order_id"] for r in rows} == {accepted}

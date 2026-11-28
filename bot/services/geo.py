@@ -27,3 +27,21 @@ def bounding_box(lat: float, lon: float, radius_km: float) -> tuple[float, float
     d_lat = radius_km / 111.0  # 1 gradus kenglik ≈ 111 km
     d_lon = radius_km / (111.320 * math.cos(math.radians(lat)))
     return lat - d_lat, lat + d_lat, lon - d_lon, lon + d_lon
+
+
+
+
+def nearest_within(
+    lat: float, lon: float, points: list, radius_km: float, limit: int
+) -> list[tuple[object, float]]:
+    """Radius ichidagi nuqtalarni masofasi bilan, eng yaqinidan boshlab qaytaradi.
+
+    points — "latitude" va "longitude" kalitlari bor istalgan yozuvlar (masalan, baza qatorlari).
+    """
+    result = []
+    for point in points:
+        distance = haversine(lat, lon, point["latitude"], point["longitude"])
+        if distance <= radius_km:
+            result.append((point, distance))
+    result.sort(key=lambda pair: pair[1])
+    return result[:limit]

@@ -187,3 +187,66 @@ class Database:
         )
         await self.conn.commit()
         return cur.rowcount == 1
+
+
+    
+    # ---------- do'konchi uchun ----------
+
+    async def get_pending_orders_in_box(
+        self, lat_min: float, lat_max: float, lon_min: float, lon_max: float
+    ) -> list[aiosqlite.Row]:
+        """Berilgan "kvadrat" ichidagi kutilayotgan buyurtmalar (xaridor ismi bilan)."""
+        query = """
+            SELECT o.*, u.full_name AS customer_name
+            FROM orders o
+            JOIN users u ON u.user_id = o.customer_id
+            WHERE o.status = 'pending'
+              AND o.latitude BETWEEN ? AND ?
+              AND o.longitude BETWEEN ? AND ?
+            ORDER BY o.id
+        """
+        async with self.conn.execute(query, (lat_min, lat_max, lon_min, lon_max)) as cur:
+            return list(await cur.fetchall())
+
+    async def get_order(self, order_id: int) -> aiosqlite.Row | None:
+        """Bitta buyurtma, xaridorning ismi va telefoni bilan."""
+        query = """
+            SELECT o.*, u.full_name AS customer_name, u.phone AS customer_phone
+            FROM orders o
+            JOIN users u ON u.user_id = o.customer_id
+            WHERE o.id = ?
+        """
+        async with self.conn.execute(query, (order_id,)) as cur:
+            return await cur.fetchone()
+
+    async def accept_order(self, order_id: int, shop_id: int) -> bool:
+        """Do'konchi buyurtmani qabul qiladi.
+
+        Faqat holati hali 'pending' bo'lsa ishlaydi. Ikki do'konchi bir vaqtda bossa ham,
+        buyurtma faqat birinchisiga tushadi. Qabul qilinsa True qaytaradi.
+        """
+        cur = await self.conn.execute(
+            """
+            UPDATE orders
+            SET status = 'accepted', shop_id = ?,
+                accepted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND status = 'pending'
+            """,
+            (shop_id, order_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    async def get_shop_accepted_items(self, shop_id: int) -> list[aiosqlite.Row]:
+        """Do'konchi qabul qilgan (hali olib kelinmagan) buyurtmalarning barcha mahsulotlari."""
+        query = """
+            SELECT i.product, i.product_norm, i.quantity, i.unit,
+                   i.price_estimate AS price, o.id AS order_id, u.full_name AS customer_name
+            FROM order_items i
+            JOIN orders o ON o.id = i.order_id
+            JOIN users u ON u.user_id = o.customer_id
+            WHERE o.shop_id = ? AND o.status = 'accepted'
+            ORDER BY o.id, i.id
+        """
+        async with self.conn.execute(query, (shop_id,)) as cur:
+            return list(await cur.fetchall())
