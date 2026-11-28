@@ -466,3 +466,38 @@ class Database:
         )
         await self.conn.commit()
         return cur.rowcount == 1
+
+    
+    # ---------- texnik xizmat ----------
+
+    async def expire_old_orders(self, days: int) -> list[aiosqlite.Row]:
+        """`days` kundan beri hech kim qabul qilmagan buyurtmalarni 'expired' qiladi.
+
+        Yopilgan buyurtmalarni (id, customer_id) qaytaradi: xaridorlarga xabar berish uchun.
+        """
+        condition = "status = 'pending' AND created_at <= datetime('now', ?)"
+        age = f"-{days} days"
+        try:
+            async with self.conn.execute(
+                f"SELECT id, customer_id FROM orders WHERE {condition}", (age,)
+            ) as cur:
+                expired = list(await cur.fetchall())
+            if expired:
+                await self.conn.executemany(
+                    """
+                    UPDATE orders SET status = 'expired', updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND status = 'pending'
+                    """,
+                    [(row["id"],) for row in expired],
+                )
+            await self.conn.commit()
+        except Exception:
+            await self.conn.rollback()
+            raise
+        return expired
+
+    async def backup(self, target_path: Path) -> None:
+        """Bazaning to'liq nusxasini oladi. Bot ishlab turgan paytda ham xavfsiz."""
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        async with aiosqlite.connect(target_path) as target:
+            await self.conn.backup(target)

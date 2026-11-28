@@ -348,3 +348,43 @@ async def test_claim_announcement_cooldown(db):
     )
     await db.conn.commit()
     assert await db.claim_announcement(2, 12) is True
+
+
+
+# ---------- texnik xizmat ----------
+
+
+@pytest.mark.asyncio
+async def test_expire_old_orders(db):
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer")
+    await db.add_user(2, "Rustam", "+998902222222", "shop_owner", shop_name="Baraka")
+    old_pending = await db.create_order(1, 40.1, 65.3, ITEMS)
+    old_accepted = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.accept_order(old_accepted, 2)
+    fresh = await db.create_order(1, 40.1, 65.3, ITEMS)
+
+    # ikkita buyurtmani 8 kun oldin berilgandek qilamiz
+    await db.conn.execute(
+        "UPDATE orders SET created_at = datetime('now', '-8 days') WHERE id IN (?, ?)",
+        (old_pending, old_accepted),
+    )
+    await db.conn.commit()
+
+    expired = await db.expire_old_orders(7)
+    assert [(row["id"], row["customer_id"]) for row in expired] == [(old_pending, 1)]
+    assert (await db.get_order(old_pending))["status"] == "expired"
+    assert (await db.get_order(old_accepted))["status"] == "accepted"  # qabul qilingan tegilmaydi
+    assert (await db.get_order(fresh))["status"] == "pending"
+    assert await db.expire_old_orders(7) == []  # ikkinchi marta hech narsa yo'q
+
+
+@pytest.mark.asyncio
+async def test_backup_copies_data(db, tmp_path):
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer")
+    target = tmp_path / "backups" / "copy.db"
+    await db.backup(target)
+
+    copy = Database(target)
+    await copy.connect()
+    assert (await copy.get_user(1))["full_name"] == "Dilnoza"
+    await copy.close()

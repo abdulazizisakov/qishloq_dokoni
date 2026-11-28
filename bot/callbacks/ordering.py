@@ -298,4 +298,5 @@ def build_ordering_handler() -> ConversationHandler:
             CommandHandler(command="start", callback=restart),
         ],
         name="ordering",
+        persistent=True,
     )

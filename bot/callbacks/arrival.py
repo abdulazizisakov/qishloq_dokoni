@@ -291,4 +291,5 @@ def build_arrival_handler() -> ConversationHandler:
                 CommandHandler(command="start", callback=restart),
             ],
             name="arrival",
+            persistent=True,
         )

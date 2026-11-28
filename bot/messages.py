@@ -336,3 +336,13 @@ ANNOUNCE_SENDING = "\n\n⏳ <b>Yuborilmoqda...</b>"
 ANNOUNCE_CANCELLED = "\n\n❌ <b>Yuborilmadi</b>"
 ANNOUNCE_DONE = "📢 E'lon yuborildi: {sent} nafar aholiga yetib bordi{failed}."
 ANNOUNCE_FAILED_PART = ", {count} nafariga yetib bormadi (botni o'chirib qo'yishgan)"
+
+
+
+# ---------- texnik xizmat ----------
+
+CUSTOMER_ORDER_EXPIRED = (
+    "⌛ <b>#{order_id}</b> buyurtmangizni {days} kun ichida hech bir do'kon qabul qilmadi, "
+    "shuning uchun u yopildi.\n"
+    "Kerak bo'lsa, «🛒 Buyurtma berish» orqali qaytadan buyurtma bering."
+)

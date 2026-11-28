@@ -204,4 +204,5 @@ def build_registration_handler() -> ConversationHandler:
         },
         fallbacks=cancel_handlers,
         name="registration",
+        persistent=True,
     )

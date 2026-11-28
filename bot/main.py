@@ -1,5 +1,7 @@
 """Botni ishga tushirish nuqtasi."""
 
+import asyncio
+import contextlib
 import logging
 
 from telegram import BotCommand, Update
@@ -12,6 +14,8 @@ from telegram.ext import (
     ContextTypes,
     Defaults,
     MessageHandler,
+    PersistenceInput,
+    PicklePersistence,
     filters,
 )
 
@@ -52,10 +56,15 @@ from bot.keyboards import (
     CB_SET_RADIUS,
     CB_SHOP_DECISION,
 )
+from bot.maintenance import run_maintenance
 from bot.settings import settings
 from bot.utils.logger import setup_logging
 
 logger = logging.getLogger(__name__)
+
+# suhbat holati va savat shu faylda saqlanadi: bot qayta ishga tushsa ham yo'qolmaydi
+STATE_FILE = settings.db_path.parent / "state.pickle"
+BACKUP_DIR = settings.db_path.parent / "backups"
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -73,6 +82,11 @@ async def post_init(application: Application) -> None:
     await db.connect()
     application.bot_data["db"] = db
 
+    # texnik xizmat (eski buyurtmalar, zaxira nusxa) fonda ishlay boshlaydi
+    application.bot_data["maintenance"] = asyncio.create_task(
+        run_maintenance(db, application.bot, BACKUP_DIR)
+    )
+
     await application.bot.set_my_commands(
         [
             BotCommand(command="start", description="Botni boshlash"),
@@ -83,7 +97,13 @@ async def post_init(application: Application) -> None:
 
 
 async def post_shutdown(application: Application) -> None:
-    """Bot to'xtaganda bazani to'g'ri yopadi."""
+    """Bot to'xtaganda: texnik xizmatni to'xtatadi va bazani to'g'ri yopadi."""
+    task: asyncio.Task | None = application.bot_data.get("maintenance")
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
     db: Database | None = application.bot_data.get("db")
     if db is not None:
         await db.close()
@@ -95,6 +115,14 @@ def build_application() -> Application:
         Application.builder()
         .token(settings.bot_token)
         .defaults(Defaults(parse_mode=ParseMode.HTML))
+        # faqat foydalanuvchi ma'lumotlari (savat) va suhbat holatlari saqlanadi;
+        # bot_data'da baza ulanishi turadi, uni faylga yozib bo'lmaydi
+        .persistence(
+            PicklePersistence(
+                filepath=STATE_FILE,
+                store_data=PersistenceInput(bot_data=False, chat_data=False, callback_data=False),
+            )
+        )
         # sekin internetda ham uzilib qolmasligi uchun kutish vaqtlari (soniya)
         .connect_timeout(20)
         .read_timeout(30)

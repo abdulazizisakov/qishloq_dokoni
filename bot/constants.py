@@ -72,3 +72,11 @@ MARKUP_OPTIONS = (0, 5, 10, 15, 20)  # foiz
 
 # "Bozorga boraman" e'lonini qayta yuborish uchun kamida shuncha soat o'tishi kerak
 ANNOUNCE_COOLDOWN_HOURS = 12
+
+
+
+# ---------- texnik xizmat ----------
+
+ORDER_EXPIRE_DAYS = 7  # shuncha kun hech kim qabul qilmagan buyurtma yopiladi
+BACKUP_KEEP = 7  # nechta kunlik zaxira nusxa saqlanadi
+MAINTENANCE_INTERVAL_SECONDS = 60 * 60  # tekshiruv har soatda

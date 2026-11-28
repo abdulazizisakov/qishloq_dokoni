@@ -84,4 +84,5 @@ def build_location_handler() -> ConversationHandler:
         },
         fallbacks=[CommandHandler(command="cancel", callback=cancel_location)],
         name="location",
+        persistent=True,
     )
