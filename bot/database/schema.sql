@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     longitude     REAL,
     radius_km     REAL    NOT NULL DEFAULT 10,
     markup_percent REAL   NOT NULL DEFAULT 10,       -- do'kon ustamasi, foizda
+    last_announced_at TEXT,                          -- oxirgi "Bozorga boraman" e'loni
     no_show_count INTEGER NOT NULL DEFAULT 0,        -- buyurtmani olib ketmaganlar soni
     is_blocked    INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP

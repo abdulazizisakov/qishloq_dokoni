@@ -281,3 +281,70 @@ async def test_get_order_has_customer_details(db):
     order = await db.get_order(order_id)
     assert order["customer_phone"] == "+998901111111"
     assert order["no_show_count"] == 0
+
+
+
+
+# ---------- manzil, sozlamalar, e'lon ----------
+
+
+@pytest.mark.asyncio
+async def test_update_location_keeps_old_orders(db):
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer", 40.1, 65.3)
+    order_id = await db.create_order(1, 40.1, 65.3, ITEMS)
+
+    assert await db.update_location(1, 41.0, 66.0) is True
+    user = await db.get_user(1)
+    assert (user["latitude"], user["longitude"]) == (41.0, 66.0)
+    # buyurtma o'zi berilgan nuqtada qoladi
+    order = await db.get_order(order_id)
+    assert (order["latitude"], order["longitude"]) == (40.1, 65.3)
+
+
+@pytest.mark.asyncio
+async def test_set_radius_and_markup_only_for_shops(db):
+    await db.add_user(1, "Dilnoza", "+998901111111", "customer")
+    await db.add_user(2, "Rustam", "+998902222222", "shop_owner", shop_name="Baraka")
+
+    assert await db.set_radius(2, 5) is True
+    assert await db.set_markup(2, 15) is True
+    shop = await db.get_user(2)
+    assert (shop["radius_km"], shop["markup_percent"]) == (5, 15)
+
+    assert await db.set_radius(1, 5) is False  # xaridorda bu sozlama yo'q
+
+
+@pytest.mark.asyncio
+async def test_new_markup_applies_only_to_new_orders(db):
+    old_order = await _accepted_order(db)  # 10% bilan qabul qilingan
+    await db.set_markup(2, 20)
+    new_order = await db.create_order(1, 40.1, 65.3, ITEMS)
+    await db.accept_order(new_order, 2)
+
+    assert (await db.get_order(old_order))["markup_percent"] == 10
+    assert (await db.get_order(new_order))["markup_percent"] == 20
+
+
+@pytest.mark.asyncio
+async def test_get_customers_in_box(db):
+    await db.add_user(1, "Yaqin", "1", "customer", 40.10, 65.30)
+    await db.add_user(3, "Uzoq", "3", "customer", 45.00, 70.00)
+    await db.add_user(4, "Manzilsiz", "4", "customer")
+    await db.add_user(2, "Rustam", "2", "shop_owner", 40.10, 65.30, shop_name="Baraka")
+
+    rows = await db.get_customers_in_box(40.0, 40.2, 65.2, 65.4)
+    assert [row["user_id"] for row in rows] == [1]  # do'konchi va uzoqdagilar kirmaydi
+
+
+@pytest.mark.asyncio
+async def test_claim_announcement_cooldown(db):
+    await db.add_user(2, "Rustam", "2", "shop_owner", shop_name="Baraka")
+    assert await db.claim_announcement(2, 12) is True
+    assert await db.claim_announcement(2, 12) is False  # 12 soat o'tmagan
+
+    # vaqtni "orqaga suramiz": go'yo oxirgi e'lon 13 soat oldin bo'lgan
+    await db.conn.execute(
+        "UPDATE users SET last_announced_at = datetime('now', '-13 hours') WHERE user_id = 2"
+    )
+    await db.conn.commit()
+    assert await db.claim_announcement(2, 12) is True

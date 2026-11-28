@@ -11,7 +11,7 @@ from telegram import (
     ReplyKeyboardMarkup,
 )
 
-from bot.constants import POPULAR_PRODUCTS, UNITS
+from bot.constants import MARKUP_OPTIONS, POPULAR_PRODUCTS, RADIUS_OPTIONS, UNITS
 
 # ---------- tugma matnlari ----------
 
@@ -35,6 +35,7 @@ BTN_INCOMING_ORDERS = "📋 Yangi buyurtmalar"
 BTN_SHOPPING_LIST = "🧾 Bozor ro'yxati"
 BTN_GOING_TO_MARKET = "📢 Bozorga boraman"
 BTN_SHOP_ORDERS = "📦 Qabul qilinganlar"
+BTN_SHOP_SETTINGS = "⚙️ Sozlamalar"
 
 # ikkala rol uchun
 BTN_UPDATE_LOCATION = "📍 Manzilni yangilash"
@@ -103,7 +104,8 @@ shop_menu = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text=BTN_INCOMING_ORDERS), KeyboardButton(text=BTN_SHOPPING_LIST)],
         [KeyboardButton(text=BTN_SHOP_ORDERS), KeyboardButton(text=BTN_GOING_TO_MARKET)],
-        [KeyboardButton(text=BTN_UPDATE_LOCATION), KeyboardButton(text=BTN_HELP)],
+        [KeyboardButton(text=BTN_UPDATE_LOCATION), KeyboardButton(text=BTN_SHOP_SETTINGS)],
+        [KeyboardButton(text=BTN_HELP)],
     ],
     resize_keyboard=True,
 )
@@ -261,3 +263,41 @@ def shop_order_keyboard(order) -> InlineKeyboardMarkup | None:
         )
 
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
+
+
+# ---------- do'kon sozlamalari va e'lon ----------
+
+CB_SET_RADIUS = "set_radius"  # set_radius:<km>
+CB_SET_MARKUP = "set_markup"  # set_markup:<foiz>
+CB_ANNOUNCE = "announce"  # announce:send yoki announce:cancel
+
+
+def _option_button(text: str, selected: bool, callback_data: str) -> InlineKeyboardButton:
+    """Tanlangan qiymat oldiga ✓ belgisi qo'yiladi."""
+    return InlineKeyboardButton(text=f"✓ {text}" if selected else text, callback_data=callback_data)
+
+
+def shop_settings_keyboard(radius_km: float, markup_percent: float) -> InlineKeyboardMarkup:
+    """Radius va ustamani tanlash tugmalari."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _option_button(f"{km} km", km == radius_km, f"{CB_SET_RADIUS}:{km}")
+                for km in RADIUS_OPTIONS
+            ],
+            [
+                _option_button(f"{pct}%", pct == markup_percent, f"{CB_SET_MARKUP}:{pct}")
+                for pct in MARKUP_OPTIONS
+            ],
+        ]
+    )
+
+
+announce_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
+        [
+            InlineKeyboardButton(text="📢 Ha, yuborilsin", callback_data=f"{CB_ANNOUNCE}:send"),
+            InlineKeyboardButton(text="❌ Yo'q", callback_data=f"{CB_ANNOUNCE}:cancel"),
+        ]
+    ]
+)

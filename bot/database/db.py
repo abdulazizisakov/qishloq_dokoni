@@ -18,6 +18,7 @@ MIGRATIONS = [
     ("orders", "deposit_amount", "INTEGER NOT NULL DEFAULT 0"),
     ("orders", "deposit_paid", "INTEGER NOT NULL DEFAULT 0"),
     ("orders", "ready_at", "TEXT"),
+    ("users", "last_announced_at", "TEXT"),
 ]
 
 
@@ -399,3 +400,69 @@ class Database:
             await self.conn.rollback()
             raise
         return True
+
+
+
+    # ---------- sozlamalar va manzil ----------
+
+    async def update_location(self, user_id: int, latitude: float, longitude: float) -> bool:
+        """Foydalanuvchining uy yoki do'kon manzilini yangilaydi.
+
+        Avval berilgan buyurtmalar o'z nuqtasini saqlab qoladi: ular alohida yozilgan.
+        """
+        cur = await self.conn.execute(
+            "UPDATE users SET latitude = ?, longitude = ? WHERE user_id = ?",
+            (latitude, longitude, user_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    async def set_radius(self, user_id: int, radius_km: float) -> bool:
+        cur = await self.conn.execute(
+            "UPDATE users SET radius_km = ? WHERE user_id = ? AND role = 'shop_owner'",
+            (radius_km, user_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    async def set_markup(self, user_id: int, markup_percent: float) -> bool:
+        """Yangi ustama faqat bundan keyin qabul qilinadigan buyurtmalarga ta'sir qiladi."""
+        cur = await self.conn.execute(
+            "UPDATE users SET markup_percent = ? WHERE user_id = ? AND role = 'shop_owner'",
+            (markup_percent, user_id),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1
+
+    # ---------- "Bozorga boraman" e'loni ----------
+
+    async def get_customers_in_box(
+        self, lat_min: float, lat_max: float, lon_min: float, lon_max: float
+    ) -> list[aiosqlite.Row]:
+        """Berilgan "kvadrat" ichidagi aholi (bloklanmaganlar)."""
+        query = """
+            SELECT user_id, full_name, latitude, longitude FROM users
+            WHERE role = 'customer' AND is_blocked = 0
+              AND latitude BETWEEN ? AND ?
+              AND longitude BETWEEN ? AND ?
+        """
+        async with self.conn.execute(query, (lat_min, lat_max, lon_min, lon_max)) as cur:
+            return list(await cur.fetchall())
+
+    async def claim_announcement(self, shop_id: int, cooldown_hours: int) -> bool:
+        """E'lon yuborish huquqini oladi: oxirgi e'londan cooldown_hours soat o'tgan bo'lsa.
+
+        Tekshirish va belgilash bitta UPDATE'da: tugma ikki marta bosilsa ham,
+        e'lon faqat bir marta yuboriladi.
+        """
+        cur = await self.conn.execute(
+            """
+            UPDATE users SET last_announced_at = CURRENT_TIMESTAMP
+            WHERE user_id = ? AND role = 'shop_owner'
+              AND (last_announced_at IS NULL
+                   OR last_announced_at <= datetime('now', ?))
+            """,
+            (shop_id, f"-{cooldown_hours} hours"),
+        )
+        await self.conn.commit()
+        return cur.rowcount == 1

@@ -283,3 +283,56 @@ COMPLETED_NOT_PICKED = "\n\n⚠️ <b>Olib ketilmadi</b>"
 
 ORDER_FINAL_LINE = "\n💳 Yakuniy jami: <b>{final}</b> · to'lanadi: <b>{to_pay}</b>"
 REFUND_LINE = "\n↩️ Avansdan qaytariladi: <b>{amount}</b>"
+
+
+# ---------- manzilni yangilash ----------
+
+ASK_NEW_LOCATION = (
+    "📍 Yangi {place} joylashuvini yuboring.\n\n"
+    "⚠️ Bu tugma faqat telefondagi Telegram'da ishlaydi."
+)
+NEW_LOCATION_USE_BUTTON = "Iltimos, pastdagi «📍 Joylashuvni yuborish» tugmasini bosing 👇"
+LOCATION_UPDATED_CUSTOMER = (
+    "✅ Uy manzilingiz yangilandi.\n"
+    "Yangi buyurtmalar shu manzilga bog'lanadi, avval berilganlari o'zgarmaydi."
+)
+LOCATION_UPDATED_SHOP = (
+    "✅ Do'kon manzili yangilandi.\n"
+    "Endi buyurtmalar shu nuqtadan {radius} km radiusda qidiriladi."
+)
+
+# ---------- do'kon sozlamalari ----------
+
+SHOP_SETTINGS = (
+    "⚙️ <b>Do'kon sozlamalari</b>\n\n"
+    "📍 Buyurtmalar radiusi: <b>{radius} km</b>\n"
+    "💹 Ustama: <b>{markup}%</b>\n\n"
+    "1-qator — radius, 2-qator — ustama. Kerakli qiymatni bosing 👇\n"
+    "<i>Ustama faqat bundan keyin qabul qilinadigan buyurtmalarga qo'llanadi.</i>"
+)
+SETTING_SAVED = "✅ Saqlandi"
+
+# ---------- "Bozorga boraman" e'loni ----------
+
+ANNOUNCE_PREVIEW = (
+    "📢 <b>Bozorga borishingiz haqida e'lon</b>\n\n"
+    "Do'koningizdan {radius} km radiusdagi <b>{count}</b> nafar aholiga quyidagi xabar boradi:\n\n"
+    "<i>{text}</i>\n\n"
+    "Yuborilsinmi?"
+)
+ANNOUNCE_NO_CUSTOMERS = (
+    "📭 Do'koningizdan {radius} km radiusda hali ro'yxatdan o'tgan aholi yo'q.\n"
+    "«⚙️ Sozlamalar» bo'limida radiusni kattalashtirib ko'ring."
+)
+ANNOUNCE_TO_CUSTOMER = (
+    "📢 «{shop_name}» do'koni yaqinda shahar bozoriga boradi!\n\n"
+    "Shahardan biror narsa kerak bo'lsa, hoziroq «🛒 Buyurtma berish» tugmasi orqali "
+    "buyurtma bering — do'konchi uni ham olib keladi."
+)
+ANNOUNCE_TOO_SOON = (
+    "E'lonni {hours} soatda bir marta yuborish mumkin. Keyinroq qayta urinib ko'ring."
+)
+ANNOUNCE_SENDING = "\n\n⏳ <b>Yuborilmoqda...</b>"
+ANNOUNCE_CANCELLED = "\n\n❌ <b>Yuborilmadi</b>"
+ANNOUNCE_DONE = "📢 E'lon yuborildi: {sent} nafar aholiga yetib bordi{failed}."
+ANNOUNCE_FAILED_PART = ", {count} nafariga yetib bormadi (botni o'chirib qo'yishgan)"

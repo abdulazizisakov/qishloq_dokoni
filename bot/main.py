@@ -16,8 +16,10 @@ from telegram.ext import (
 )
 
 from bot.callbacks.admin import shop_decision, stats
+from bot.callbacks.announce import announce_decision, show_announce_preview
 from bot.callbacks.arrival import build_arrival_handler
-from bot.callbacks.common import coming_soon, help_command, start, unknown_message
+from bot.callbacks.common import help_command, start, unknown_message
+from bot.callbacks.location import build_location_handler
 from bot.callbacks.my_orders import cancel_order, show_my_orders
 from bot.callbacks.ordering import build_ordering_handler
 from bot.callbacks.registration import build_registration_handler
@@ -30,6 +32,7 @@ from bot.callbacks.shop import (
     show_shop_orders,
     show_shopping_list,
 )
+from bot.callbacks.shop_settings import change_setting, show_shop_settings
 from bot.database.db import Database
 from bot.keyboards import (
     BTN_GOING_TO_MARKET,
@@ -37,25 +40,22 @@ from bot.keyboards import (
     BTN_INCOMING_ORDERS,
     BTN_MY_ORDERS,
     BTN_SHOP_ORDERS,
+    BTN_SHOP_SETTINGS,
     BTN_SHOPPING_LIST,
-    BTN_UPDATE_LOCATION,
+    CB_ANNOUNCE,
     CB_COMPLETE,
     CB_DEPOSIT_PAID,
     CB_DEPOSIT_REQUEST,
     CB_ORDER_ACCEPT,
     CB_ORDER_CANCEL,
+    CB_SET_MARKUP,
+    CB_SET_RADIUS,
     CB_SHOP_DECISION,
 )
 from bot.settings import settings
 from bot.utils.logger import setup_logging
 
 logger = logging.getLogger(__name__)
-
-# keyingi qadamlarda yoziladigan bo'limlar
-COMING_SOON_BUTTONS = [
-    BTN_GOING_TO_MARKET,
-    BTN_UPDATE_LOCATION,
-]
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -111,6 +111,7 @@ def build_application() -> Application:
     application.add_handler(build_registration_handler())
     application.add_handler(build_ordering_handler())
     application.add_handler(build_arrival_handler())
+    application.add_handler(build_location_handler())
 
     # command handlers
     application.add_handler(CommandHandler(command="start", callback=start))
@@ -136,6 +137,14 @@ def build_application() -> Application:
     application.add_handler(
         CallbackQueryHandler(callback=complete_order, pattern=rf"^{CB_COMPLETE}:")
     )
+    application.add_handler(
+        CallbackQueryHandler(
+            callback=change_setting, pattern=rf"^({CB_SET_RADIUS}|{CB_SET_MARKUP}):"
+        )
+    )
+    application.add_handler(
+        CallbackQueryHandler(callback=announce_decision, pattern=rf"^{CB_ANNOUNCE}:")
+    )
 
     # message handlers
     application.add_handler(MessageHandler(filters=filters.Text([BTN_HELP]), callback=help_command))
@@ -152,7 +161,10 @@ def build_application() -> Application:
         MessageHandler(filters=filters.Text([BTN_SHOP_ORDERS]), callback=show_shop_orders)
     )
     application.add_handler(
-        MessageHandler(filters=filters.Text(COMING_SOON_BUTTONS), callback=coming_soon)
+        MessageHandler(filters=filters.Text([BTN_SHOP_SETTINGS]), callback=show_shop_settings)
+    )
+    application.add_handler(
+        MessageHandler(filters=filters.Text([BTN_GOING_TO_MARKET]), callback=show_announce_preview)
     )
 
     # boshqa har qanday xabar (oxirida turishi shart)

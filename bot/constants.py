@@ -62,3 +62,13 @@ PRODUCT_NAME_MIN = 2
 PRODUCT_NAME_MAX = 50
 MAX_CART_ITEMS = 15
 MAX_ACTIVE_ORDERS = 5
+
+
+
+# ---------- do'kon sozlamalari ----------
+
+RADIUS_OPTIONS = (3, 5, 10, 15, 20)  # km
+MARKUP_OPTIONS = (0, 5, 10, 15, 20)  # foiz
+
+# "Bozorga boraman" e'lonini qayta yuborish uchun kamida shuncha soat o'tishi kerak
+ANNOUNCE_COOLDOWN_HOURS = 12
